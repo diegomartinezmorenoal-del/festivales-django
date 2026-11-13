@@ -694,7 +694,7 @@ El fixture `datos_pruebas.json` contiene datos de todos los modelos y varias act
 
 ---
 
-## 16. Código no visto en clase (URLs y vistas)
+## 15. Código no visto en clase (URLs y vistas)
 
 | Elemento | Explicación |
 |---|---|
@@ -706,28 +706,3 @@ El fixture `datos_pruebas.json` contiene datos de todos los modelos y varias act
 | `forloop.counter` | Contador del bucle, empieza en 1. |
 | `get_<campo>_display` | Método que Django crea para campos con `choices`: devuelve el texto legible. |
 | `\|date:"d/m/Y"` | Filtro que da formato a una fecha. |
-| `\|default:0` | Muestra el valor indicado si el original es vacío o `None`. |
-| `\|floatformat:2` | Redondea un número a 2 decimales. |
-| `select_related('campo')` | Trae el objeto relacionado en la misma consulta con un `JOIN`. Para OneToOne y ForeignKey. |
-| `prefetch_related('campo')` | Hace una consulta aparte para ManyToMany o relaciones reversas y las une en Python. |
-| `Prefetch('rel', queryset=...)` | `prefetch_related` con una consulta propia, para optimizar lo que se trae. |
-| `actuacion_set` | Nombre automático de la relación inversa de una `ForeignKey` sin `related_name`. |
-| `'a__b'` | El doble guion bajo recorre relaciones encadenadas o aplica un filtro (`popularidad__gte`). |
-| `__gte`, `__year`, `__isnull` | Filtros: mayor o igual, año de una fecha, es `NULL`. |
-| `filter(a=1, b=2)` | Varias condiciones en un mismo `filter` se combinan con `AND`. |
-| `Q(a) \| Q(b)` | Une condiciones con `OR`. `&` es AND y `~Q()` es NOT. |
-| `'-campo'` en `order_by` | Orden descendente. Se pueden indicar varios campos. |
-| `queryset[:5]` | Límite de resultados, equivale a `LIMIT 5`. Va después de `order_by` y `filter`. |
-| `aggregate(x=Funcion('campo'))` | Calcula un valor sobre todas las filas y devuelve un diccionario. |
-| `Count`, `Sum`, `Avg`, `Max`, `Min` | Funciones de agregación (`COUNT`, `SUM`, `AVG`, `MAX`, `MIN`). |
-| `Count('id', filter=Q(...))` | Agregado condicional: cuenta solo las filas que cumplen la condición. |
-| `get_object_or_404` | Busca un objeto y, si no existe, devuelve un 404. |
-| `raise Http404(...)` | Lanza un error 404 manualmente. |
-| `<int:id>` y `<str:genero>` | Convertidores de URL: capturan un entero o un texto y lo pasan a la vista. |
-| `re_path(r'...', vista)` | URL con expresión regular. `(?P<anio>[0-9]{4})` es un grupo con nombre de 4 dígitos. |
-| `dict(Artista.GENEROS)` | Convierte la lista de `choices` en un diccionario `{valor: texto}`. |
-| `handler404 = 'gestion.views.error_404'` | Indica qué vista usa Django para ese error. Existen 400, 403, 404 y 500. |
-| `render(..., status=404)` | Fija el código HTTP de la respuesta. |
-| `DEBUG = False` y `ALLOWED_HOSTS` | Modo producción: oculta los errores técnicos y limita las direcciones permitidas. |
-| `runserver --insecure` | Sirve estáticos con `DEBUG = False`. Solo para pruebas. |
-| `.update(campo=valor)` | Modifica en una sola consulta todas las filas de un QuerySet. |

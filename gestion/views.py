@@ -7,8 +7,23 @@ def index(request):
     return render(request, 'gestion/index.html')
 
 def lista_festivales(request):
-    # Lista todos los festivales ordenados por fecha de inicio, mostrando
-   
+     # SQL equivalente (Django lanza 3 consultas en total):
+    #   -- 1) Festivales con su recinto (JOIN por la OneToOne)
+    #   SELECT f.*, r.*
+    #   FROM gestion_festival f
+    #   INNER JOIN gestion_recinto r ON f.recinto_id = r.id
+    #   ORDER BY f.fecha_inicio ASC;
+    #
+    #   -- 2) Patrocinadores de esos festivales (tabla intermedia automática)
+    #   SELECT p.*, fp.festival_id
+    #   FROM gestion_patrocinador p
+    #   INNER JOIN gestion_festival_patrocinadores fp ON p.id = fp.patrocinador_id
+    #   WHERE fp.festival_id IN (1, 2, 3, ...);
+    #
+    #   -- 3) Escenarios de esos festivales (relación reversa)
+    #   SELECT e.*
+    #   FROM gestion_escenario e
+    #   WHERE e.festival_id IN (1, 2, 3, ...);
     festivales = (
         Festival.objects
         .select_related('recinto')
@@ -24,7 +39,7 @@ def detalle_festival(request, id):
     # (ManyToMany con tabla intermedia Actuacion) y entradas con su asistente
     # (ManyToOne). Si el festival no existe, devuelve un error 404.
   
-    #   -- 1) El festival con su recinto
+    #  -- 1) El festival con su recinto
     #   SELECT f.*, r.*
     #   FROM gestion_festival f
     #   INNER JOIN gestion_recinto r ON f.recinto_id = r.id
@@ -45,7 +60,11 @@ def detalle_festival(request, id):
     #   ORDER BY a.fecha_hora ASC;
     #
     #   -- 5) Entradas del festival con su asistente
-    # 
+    #   SELECT en.*, asi.*
+    #   FROM gestion_entrada en
+    #   INNER JOIN gestion_asistente asi ON en.asistente_id = asi.id
+    #   WHERE en.festival_id = <id>
+    #   ORDER BY en.fecha_compra ASC;
     festival = get_object_or_404(
         Festival.objects
         .select_related('recinto')
@@ -79,14 +98,27 @@ def artistas_por_genero(request, genero):
     # que lo tienen como favorito (ManyToMany reversa). Si el género no
     # existe, devuelve un error 404.
     #
-
+# SQL equivalente (3 consultas):
     #   -- 1) Artistas del género con popularidad >= 40 y su perfil
-
+    #   SELECT a.*, p.*
+    #   FROM gestion_artista a
+    #   LEFT JOIN gestion_perfilartista p ON p.artista_id = a.id
+    #   WHERE a.genero = '<genero>' AND a.popularidad >= 40
+    #   ORDER BY a.popularidad DESC;
     #
     #   -- 2) Actuaciones de esos artistas con su festival y su escenario
-    #
+    #   SELECT ac.*, f.*, e.*
+    #   FROM gestion_actuacion ac
+    #   INNER JOIN gestion_festival f ON ac.festival_id = f.id
+    #   LEFT JOIN gestion_escenario e ON ac.escenario_id = e.id
+    #   WHERE ac.artista_id IN (1, 2, 3, ...)
+    #   ORDER BY ac.fecha_hora ASC;
     #
     #   -- 3) Asistentes que tienen a esos artistas como favoritos
+    #   SELECT asi.*, af.artista_id
+    #   FROM gestion_asistente asi
+    #   INNER JOIN gestion_asistente_artistas_favoritos af ON asi.id = af.asistente_id
+    #   WHERE af.artista_id IN (1, 2, 3, ...);
 
     generos_validos = dict(Artista.GENEROS)
     if genero not in generos_validos:
@@ -125,8 +157,24 @@ def entradas_festival(request, id, tipo):
     #
     # SQL equivalente (3 consultas):
     #   -- 1) El festival con su recinto
+    #   SELECT f.*, r.*
+    #   FROM gestion_festival f
+    #   INNER JOIN gestion_recinto r ON f.recinto_id = r.id
+    #   WHERE f.id = <id>;
+    #
     #   -- 2) Entradas del tipo pedido con su asistente y el carnet
+    #   SELECT en.*, asi.*, ca.*
+    #   FROM gestion_entrada en
+    #   INNER JOIN gestion_asistente asi ON en.asistente_id = asi.id
+    #   LEFT JOIN gestion_carnetasistente ca ON ca.asistente_id = asi.id
+    #   WHERE en.festival_id = <id> AND en.tipo = '<tipo>'
+    #   ORDER BY en.precio DESC;
+    #
     #   -- 3) Artistas favoritos de esos asistentes
+    #   SELECT ar.*, af.asistente_id
+    #   FROM gestion_artista ar
+    #   INNER JOIN gestion_asistente_artistas_favoritos af ON ar.id = af.artista_id
+    #   WHERE af.asistente_id IN (1, 2, 3, ...);
     
     tipos_validos = dict(Entrada.TIPOS)
     if tipo not in tipos_validos:
@@ -166,11 +214,22 @@ def festivales_por_anio(request, anio):
     #   WHERE f.fecha_inicio BETWEEN '<anio>-01-01' AND '<anio>-12-31'
     #      OR f.fecha_fin BETWEEN '<anio>-01-01' AND '<anio>-12-31'
     #   ORDER BY f.fecha_inicio ASC;
+   #   -- 2) Patrocinadores de esos festivales
+    #   SELECT p.*, fp.festival_id
+    #   FROM gestion_patrocinador p
+    #   INNER JOIN gestion_festival_patrocinadores fp ON p.id = fp.patrocinador_id
+    #   WHERE fp.festival_id IN (1, 2, 3, ...);
     #
-    #   -- 2) Patrocinadores de esos festivales
     #   -- 3) Escenarios de esos festivales
+    #   SELECT e.* FROM gestion_escenario e WHERE e.festival_id IN (1, 2, 3, ...);
+    #
     #   -- 4) Actuaciones con su artista y su escenario
-
+    #   SELECT ac.*, ar.*, e.*
+    #   FROM gestion_actuacion ac
+    #   INNER JOIN gestion_artista ar ON ac.artista_id = ar.id
+    #   LEFT JOIN gestion_escenario e ON ac.escenario_id = e.id
+    #   WHERE ac.festival_id IN (1, 2, 3, ...)
+    #   ORDER BY ac.fecha_hora ASC;
     anio = int(anio)
     festivales = (
         Festival.objects
@@ -201,10 +260,26 @@ def top_artistas(request):
     # festival y escenario (ManyToMany con tabla intermedia Actuacion) y
     # los asistentes que lo siguen (ManyToMany reversa).
     #
-    # SQL equivalente (3 consultas):
-    #   -- 1) Top 5 artistas con su perfil (ORDER BY + LIMIT)
+     #   -- 1) Top 5 artistas con su perfil (ORDER BY + LIMIT)
+    #   SELECT a.*, p.*
+    #   FROM gestion_artista a
+    #   LEFT JOIN gestion_perfilartista p ON p.artista_id = a.id
+    #   ORDER BY a.popularidad DESC, a.nombre_artistico ASC
+    #   LIMIT 5;
+    #
     #   -- 2) Actuaciones de esos artistas con su festival y su escenario
+    #   SELECT ac.*, f.*, e.*
+    #   FROM gestion_actuacion ac
+    #   INNER JOIN gestion_festival f ON ac.festival_id = f.id
+    #   LEFT JOIN gestion_escenario e ON ac.escenario_id = e.id
+    #   WHERE ac.artista_id IN (1, 2, 3, 4, 5)
+    #   ORDER BY ac.fecha_hora ASC;
+    #
     #   -- 3) Asistentes que siguen a esos artistas
+    #   SELECT asi.*, af.artista_id
+    #   FROM gestion_asistente asi
+    #   INNER JOIN gestion_asistente_artistas_favoritos af ON asi.id = af.asistente_id
+    #   WHERE af.artista_id IN (1, 2, 3, 4, 5);
     artistas = (
         Artista.objects
         .select_related('perfil')
@@ -228,10 +303,25 @@ def estadisticas_entradas(request):
     # asistente y su carnet (ManyToOne y OneToOne reversa) y su festival con
     # el recinto (ManyToOne y OneToOne).
     #
-    # SQL equivalente (2 consultas):
+   # SQL equivalente (2 consultas):
     #   -- 1) Cálculos agregados sobre toda la tabla
+    #   SELECT COUNT(id)             AS total_entradas,
+    #          COUNT(CASE WHEN usada = 1 THEN id END) AS entradas_usadas,
+    #          SUM(precio)           AS recaudacion,
+    #          AVG(precio)           AS precio_medio,
+    #          MAX(precio)           AS precio_maximo,
+    #          MIN(precio)           AS precio_minimo
+    #   FROM gestion_entrada;
+    #
     #   -- 2) Las 5 entradas más caras con asistente, carnet, festival y recinto
-
+    #   SELECT en.*, asi.*, ca.*, f.*, r.*
+    #   FROM gestion_entrada en
+    #   INNER JOIN gestion_asistente asi ON en.asistente_id = asi.id
+    #   LEFT JOIN gestion_carnetasistente ca ON ca.asistente_id = asi.id
+    #   INNER JOIN gestion_festival f ON en.festival_id = f.id
+    #   INNER JOIN gestion_recinto r ON f.recinto_id = r.id
+    #   ORDER BY en.precio DESC
+    #   LIMIT 5;
     estadisticas = Entrada.objects.aggregate(
         total_entradas=Count('id'),
         entradas_usadas=Count('id', filter=Q(usada=True)),
@@ -258,12 +348,25 @@ def actuaciones_sin_escenario(request):
     # festival con su recinto (OneToOne) y los escenarios que tiene
     # disponibles (relación reversa de Escenario -> Festival).
     #
-    # SQL equivalente (3 consultas):
+ # SQL equivalente (3 consultas):
     #   -- 1) Actuaciones sin escenario con artista, perfil, festival y recinto
-
+    #   SELECT ac.*, ar.*, p.*, f.*, r.*
+    #   FROM gestion_actuacion ac
+    #   INNER JOIN gestion_artista ar ON ac.artista_id = ar.id
+    #   LEFT JOIN gestion_perfilartista p ON p.artista_id = ar.id
+    #   INNER JOIN gestion_festival f ON ac.festival_id = f.id
+    #   INNER JOIN gestion_recinto r ON f.recinto_id = r.id
+    #   WHERE ac.escenario_id IS NULL
+    #   ORDER BY ac.fecha_hora ASC;
+    #
     #   -- 2) Asistentes que siguen a esos artistas
-
+    #   SELECT asi.*, af.artista_id
+    #   FROM gestion_asistente asi
+    #   INNER JOIN gestion_asistente_artistas_favoritos af ON asi.id = af.asistente_id
+    #   WHERE af.artista_id IN (1, 2, 3, ...);
+    #
     #   -- 3) Escenarios de los festivales implicados
+    #   SELECT e.* FROM gestion_escenario e WHERE e.festival_id IN (1, 2, 3, ...);
     actuaciones = (
         Actuacion.objects
         .select_related('artista', 'artista__perfil', 'festival', 'festival__recinto')
@@ -279,13 +382,25 @@ def lista_asistentes(request):
     # y las entradas que ha comprado con el festival de cada una (ManyToOne
     # reversa: Entrada -> Asistente).
     #
-    # SQL equivalente (3 consultas):
+   # SQL equivalente (3 consultas):
     #   -- 1) Asistentes con su carnet
- 
+    #   SELECT a.*, c.*
+    #   FROM gestion_asistente a
+    #   LEFT JOIN gestion_carnetasistente c ON c.asistente_id = a.id
+    #   ORDER BY a.apellidos ASC, a.nombre ASC;
+    #
     #   -- 2) Artistas favoritos de esos asistentes (tabla intermedia automática)
-  
+    #   SELECT ar.*, af.asistente_id
+    #   FROM gestion_artista ar
+    #   INNER JOIN gestion_asistente_artistas_favoritos af ON ar.id = af.artista_id
+    #   WHERE af.asistente_id IN (1, 2, 3, ...);
+    #
     #   -- 3) Entradas de esos asistentes con su festival
-
+    #   SELECT en.*, f.*
+    #   FROM gestion_entrada en
+    #   INNER JOIN gestion_festival f ON en.festival_id = f.id
+    #   WHERE en.asistente_id IN (1, 2, 3, ...)
+    #   ORDER BY en.fecha_compra ASC;
     asistentes = (
         Asistente.objects
         .select_related('carnet')
