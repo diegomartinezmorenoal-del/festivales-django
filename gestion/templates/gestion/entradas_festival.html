@@ -2,8 +2,11 @@
 
 {% block titulo %}Entradas {{ tipo }} - {{ festival.nombre }}{% endblock %}
 
-{% block contenido %}
+{% block cabecera %}
 <h1>Entradas {{ tipo }}: {{ festival.nombre }}</h1>
+{% endblock %}
+
+{% block contenido %}
 <p>
     Recinto: {{ festival.recinto.nombre }} ({{ festival.recinto.direccion }}).
     Ordenadas de más a menos caras.

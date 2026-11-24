@@ -2,8 +2,11 @@
 
 {% block titulo %}Top artistas{% endblock %}
 
-{% block contenido %}
+{% block cabecera %}
 <h1>Los 5 artistas más populares</h1>
+{% endblock %}
+
+{% block contenido %}
 
 {% for artista in artistas %}
 <div class="tarjeta">

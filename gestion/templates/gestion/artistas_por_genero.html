@@ -2,8 +2,11 @@
 
 {% block titulo %}Artistas de {{ genero }}{% endblock %}
 
-{% block contenido %}
+{% block cabecera %}
 <h1>Artistas de {{ genero }}</h1>
+{% endblock %}
+
+{% block contenido %}
 <p>Artistas con popularidad de 40 o más, de más a menos populares.</p>
 
 {% for artista in artistas %}

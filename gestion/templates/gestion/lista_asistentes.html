@@ -2,8 +2,11 @@
 
 {% block titulo %}Asistentes{% endblock %}
 
-{% block contenido %}
+{% block cabecera %}
 <h1>Asistentes</h1>
+{% endblock %}
+
+{% block contenido %}
 <p>Ordenados por apellidos y nombre.</p>
 
 {% for asistente in asistentes %}

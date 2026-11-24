@@ -2,8 +2,11 @@
 
 {% block titulo %}Actuaciones sin escenario{% endblock %}
 
-{% block contenido %}
+{% block cabecera %}
 <h1>Actuaciones sin escenario asignado</h1>
+{% endblock %}
+
+{% block contenido %}
 <p>Actuaciones pendientes de asignar escenario, ordenadas por fecha.</p>
 
 {% for actuacion in actuaciones %}
