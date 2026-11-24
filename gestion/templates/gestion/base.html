@@ -5,8 +5,8 @@
     <title>{% block titulo %}Festivales{% endblock %}</title>
     <style>
         body { font-family: Arial, sans-serif; margin: 0; background: #f4f4f8; color: #222; }
-        header { background: #4b2e83; padding: 15px 30px; }
-        header a { color: white; text-decoration: none; font-weight: bold; }
+        .cabecera { background: #4b2e83; padding: 15px 30px; }
+        .cabecera h1 { color: white; margin: 0; }
         main { max-width: 900px; margin: 20px auto; padding: 0 20px; }
         .tarjeta { background: white; border-radius: 8px; padding: 15px; margin-bottom: 15px;
                    box-shadow: 0 1px 4px rgba(0,0,0,0.15); }
@@ -17,9 +17,18 @@
     </style>
 </head>
 <body>
-    <header><a href="{% url 'index' %}">Festivales Django</a></header>
+    {% include 'gestion/includes/menu.html' %}
+
+    <header class="cabecera">
+        {% block cabecera %}
+        <h1>Festivales Django</h1>
+        {% endblock %}
+    </header>
+
     <main>
         {% block contenido %}{% endblock %}
     </main>
+
+    {% include 'gestion/includes/pie.html' %}
 </body>
 </html>
