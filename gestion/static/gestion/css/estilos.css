@@ -64,6 +64,15 @@ main {
 .cabecera {
     background: #4b2e83;
     padding: 15px 30px;
+    display: flex;
+    align-items: center;
+    gap: 15px;
+}
+
+.logo {
+    display: block;
+    height: 60px;
+    width: auto;
 }
 
 .cabecera h1 {

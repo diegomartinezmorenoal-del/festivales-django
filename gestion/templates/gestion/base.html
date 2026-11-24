@@ -10,10 +10,15 @@
 <body>
     {% include 'gestion/includes/menu.html' %}
 
-    <header class="cabecera">
-        {% block cabecera %}
-        <h1>Festivales Django</h1>
-        {% endblock %}
+        <header class="cabecera">
+        <a href="{% url 'index' %}">
+            <img class="logo" src="{% static 'gestion/img/logo.svg' %}" alt="Logotipo de Festivales Django">
+        </a>
+        <div class="cabecera-texto">
+            {% block cabecera %}
+            <h1>Festivales Django</h1>
+            {% endblock %}
+        </div>
     </header>
 
     <main>
