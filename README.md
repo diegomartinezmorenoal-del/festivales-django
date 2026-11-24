@@ -694,7 +694,7 @@ El fixture `datos_pruebas.json` contiene datos de todos los modelos y varias act
 
 ---
 
-## 15. Código no visto en clase (URLs y vistas)
+## 16. Código no visto en clase (URLs y vistas)
 
 | Elemento | Explicación |
 |---|---|
@@ -706,3 +706,39 @@ El fixture `datos_pruebas.json` contiene datos de todos los modelos y varias act
 | `forloop.counter` | Contador del bucle, empieza en 1. |
 | `get_<campo>_display` | Método que Django crea para campos con `choices`: devuelve el texto legible. |
 | `\|date:"d/m/Y"` | Filtro que da formato a una fecha. |
+## 17. Plantillas, herencia y archivos estáticos
+
+### 17.1 Estructura de plantillas
+
+| Archivo | Función |
+|---|---|
+| `gestion/templates/gestion/base.html` | Plantilla base. Incluye el menú y el pie, carga el CSS y el JS y define los bloques `titulo`, `cabecera` y `contenido`. Todas las páginas heredan de ella. |
+| `gestion/templates/gestion/includes/menu.html` | Menú de navegación superior con los enlaces de la web. |
+| `gestion/templates/gestion/includes/pie.html` | Pie de página. |
+| `gestion/templates/gestion/includes/tarjeta_*.html` | Cuerpo de cada bucle `for` de las páginas de lista (ver apartado 17.3). |
+| `gestion/templates/gestion/*.html` | Páginas de la web. Cada una pone su título en el bloque `cabecera` y su contenido en el bloque `contenido`. |
+| `gestion/templates/gestion/errores/*.html` | Páginas de error 400, 403, 404 y 500. También heredan de `base.html`. |
+| `gestion/static/gestion/css/estilos.css` | Estilos de toda la web. |
+| `gestion/static/gestion/js/main.js` | JavaScript: marca el enlace activo del menú y muestra el botón "Subir". |
+| `gestion/static/gestion/img/logo.svg` | Logotipo del proyecto, que aparece en la cabecera de `base.html`. |
+
+### 17.2 Template tags usados
+
+Se usan 12 template tags diferentes (el requisito pedía al menos 5):
+
+| Tag | Qué hace | Dónde se usa |
+|---|---|---|
+| `{% if %} ... {% else %} ... {% endif %}` | Condicional. | `includes/tarjeta_festival.html` (festival activo), `includes/tarjeta_actuacion.html`, `includes/tarjeta_entrada.html`, `detalle_festival.html` |
+| `{% elif %}` | Segunda condición dentro de un `if`. | `includes/tarjeta_artista.html` y `includes/tarjeta_top_artista.html`: clasifican al artista como Estrella, Consolidado o Emergente según su popularidad. |
+| `{% for %} ... {% empty %} ... {% endfor %}` | Bucle; `empty` se muestra si la lista está vacía. | Todas las páginas de lista (`lista_festivales.html`, `top_artistas.html`, `lista_asistentes.html`...) y dentro de las tarjetas (`includes/tarjeta_artista.html`, para las actuaciones y los seguidores). |
+| `{% with %} ... {% endwith %}` | Guarda un valor en una variable para no repetir la consulta. | `includes/tarjeta_artista.html` y `includes/tarjeta_top_artista.html`: `{% with perfil=artista.perfil %}`. |
+| `{% firstof %}` | Muestra el primer valor que no esté vacío. | `includes/tarjeta_artista.html` y `includes/tarjeta_top_artista.html` (Instagram, con "No indicado" si está vacío); `includes/tarjeta_asistente.html` (teléfono). |
+| `{% cycle %}` | Alterna valores en cada vuelta del bucle. | `includes/tarjeta_artista.html`, `includes/tarjeta_top_artista.html` y `includes/tarjeta_asistente.html`: `{% cycle 'fila-par' 'fila-impar' %}` da color alterno a las filas de las tablas. |
+| `{% include %}` | Inserta otra plantilla. | `base.html` (menú y pie) y cada página de lista (cuerpo del `for`). |
+| `{% extends %}` | Hereda de otra plantilla. | Todas las páginas, incluidas las de error. |
+| `{% block %}` | Define una zona que las plantillas hijas rellenan. | `base.html` (`titulo`, `cabecera`, `contenido`) y todas las páginas. |
+| `{% url %}` | Genera la dirección de una URL a partir de su `name`. | `includes/menu.html`, `includes/pie.html` y la mayoría de páginas. |
+| `{% load static %}` y `{% static %}` | Cargan y generan la dirección de archivos estáticos. | `base.html` (CSS, JS y logo). |
+| `{% now %}` | Muestra la fecha actual con el formato indicado. | `includes/pie.html`: `{% now "Y" %}` muestra el año. |
+| `{# ... #}` | Comentario de plantilla (no aparece en el HTML). | Todos los `includes/tarjeta_*.html`, para indicar qué variable reciben. |
+

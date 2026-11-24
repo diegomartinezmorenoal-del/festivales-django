@@ -2,20 +2,22 @@
 <div class="tarjeta">
     <h2>{{ artista.nombre_artistico }}</h2>
     <p>
-        <strong>Popularidad:</strong> {{ artista.popularidad }}<br>
+                <strong>Popularidad:</strong> {{ artista.popularidad }} ({% if artista.popularidad >= 80 %}Estrella{% elif artista.popularidad >= 50 %}Consolidado{% else %}Emergente{% endif %})<br>
         <strong>Email:</strong> {{ artista.email }}<br>
         <strong>Formación:</strong> {{ artista.fecha_formacion|date:"d/m/Y" }}<br>
         {{ artista.biografia }}
     </p>
 
     <h3>Perfil</h3>
+    {% with perfil=artista.perfil %}
     <p>
-        Web: {{ artista.perfil.web }}<br>
-        Instagram: {{ artista.perfil.instagram }}<br>
-        Caché: {{ artista.perfil.cache }} €<br>
-        Contrato exclusivo: {% if artista.perfil.contrato_exclusivo %}Sí{% else %}No{% endif %}<br>
-        Alta: {{ artista.perfil.fecha_alta|date:"d/m/Y" }}
+        Web: {{ perfil.web }}<br>
+        Instagram: {% firstof perfil.instagram "No indicado" %}<br>
+        Caché: {{ perfil.cache }} €<br>
+        Contrato exclusivo: {% if perfil.contrato_exclusivo %}Sí{% else %}No{% endif %}<br>
+        Alta: {{ perfil.fecha_alta|date:"d/m/Y" }}
     </p>
+    {% endwith %}
 
     <h3>Actuaciones</h3>
     <table>
@@ -23,8 +25,8 @@
             <th>Festival</th><th>Escenario</th><th>Fecha y hora</th>
             <th>Duración</th><th>Caché pactado</th><th>Cancelada</th>
         </tr>
-        {% for actuacion in artista.actuacion_set.all %}
-        <tr>
+             {% for actuacion in artista.actuacion_set.all %}
+        <tr class="{% cycle 'fila-par' 'fila-impar' %}">
             <td><a href="{% url 'detalle_festival' actuacion.festival.id %}">{{ actuacion.festival.nombre }}</a></td>
             <td>{% if actuacion.escenario %}{{ actuacion.escenario.nombre }}{% else %}Sin asignar{% endif %}</td>
             <td>{{ actuacion.fecha_hora|date:"d/m/Y H:i" }}</td>

@@ -3,7 +3,7 @@
     <h2>{{ asistente.apellidos }}, {{ asistente.nombre }}</h2>
     <p>
         <strong>Email:</strong> {{ asistente.email }}<br>
-        <strong>Teléfono:</strong> {{ asistente.telefono }}<br>
+                <strong>Teléfono:</strong> {% firstof asistente.telefono "No indicado" %}<br>
         <strong>Nacimiento:</strong> {{ asistente.fecha_nacimiento|date:"d/m/Y" }}
     </p>
 
@@ -28,7 +28,7 @@
     <table>
         <tr><th>Código</th><th>Tipo</th><th>Precio</th><th>Festival</th><th>Comprada</th><th>Usada</th></tr>
         {% for entrada in asistente.entradas.all %}
-        <tr>
+        <tr class="{% cycle 'fila-par' 'fila-impar' %}">
             <td>{{ entrada.codigo }}</td>
             <td>{{ entrada.get_tipo_display }}</td>
             <td>{{ entrada.precio }} €</td>

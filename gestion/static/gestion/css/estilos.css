@@ -112,6 +112,7 @@ th, td {
 .pie p { margin: 6px 0; }
 .pie a { color: #d9c9ff; }
 
+.fila-impar { background: #f1ecfa; }
 /* ===== Botón de subir (lo crea main.js) ===== */
 .boton-subir {
     display: none;
