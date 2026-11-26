@@ -3,16 +3,16 @@
 <div class="tarjeta">
     <h2>{{ artista.nombre_artistico }}</h2>
     <p>
-                <strong>Popularidad:</strong> {{ artista.popularidad }} ({% if artista.popularidad >= 80 %}Estrella{% elif artista.popularidad >= 50 %}Consolidado{% else %}Emergente{% endif %})<br>
+        <strong>Popularidad:</strong> {{ artista.popularidad }} ({% if artista.popularidad >= 80 %}Estrella{% elif artista.popularidad >= 50 %}Consolidado{% else %}Emergente{% endif %})<br>
         <strong>Email:</strong> {{ artista.email }}<br>
         <strong>Formación:</strong> {{ artista.fecha_formacion|date:"d/m/Y" }}<br>
-        {{ artista.biografia }}
+        {{ artista.biografia|default:"Sin biografía"|linebreaksbr }}
     </p>
 
     <h3>Perfil</h3>
     {% with perfil=artista.perfil %}
     <p>
-        Web: {{ perfil.web }}<br>
+        Web: {{ perfil.web|urlize }}<br>
         Instagram: {% firstof perfil.instagram "No indicado" %}<br>
         Caché: {{ perfil.cache }} €<br>
         Contrato exclusivo: {% if perfil.contrato_exclusivo %}Sí{% else %}No{% endif %}<br>

@@ -800,3 +800,27 @@ Está en `gestion/templatetags/formatos.py`. Para usarlo hay que escribir `{% lo
 | `duracion.total_seconds()` | Método de `timedelta` que devuelve la duración completa en segundos. |
 | `divmod(minutos_totales, 60)` | Devuelve a la vez el cociente y el resto de la división: aquí, las horas y los minutos sobrantes. |
 | `f'{horas} h {minutos} min'` | f-string: inserta el valor de las variables dentro del texto. |
+### 17.6 Template filters usados
+
+Se usan 14 filtros diferentes (el requisito pedía al menos 10): 13 de Django y 1 propio.
+
+| Filtro | Qué hace | Ejemplo | Dónde se usa |
+|---|---|---|---|
+| `date` | Da formato a una fecha. | `{{ festival.fecha_inicio\|date:"d/m/Y" }}` | Todas las fechas del proyecto (ver apartado 17.5). |
+| `default` | Muestra un valor alternativo si el dato está vacío. | `{{ artista.biografia\|default:"Sin biografía" }}` | `includes/tarjeta_artista.html`, `includes/tarjeta_top_artista.html` y `estadisticas_entradas.html` (importes a 0 si no hay datos). |
+| `floatformat` | Redondea un número a los decimales indicados. | `{{ estadisticas.precio_medio\|floatformat:2 }}` | `estadisticas_entradas.html` (precio medio). |
+| `duracion_hm` | **Filtro propio.** Convierte una duración en horas y minutos. | `{{ actuacion.duracion\|duracion_hm }}` | `detalle_festival.html` y los includes de artista, top artista, festival por año y actuación. |
+| `truncatechars` | Corta un texto largo a un máximo de caracteres y añade `…`. | `{{ festival.descripcion\|truncatechars:120 }}` | `includes/tarjeta_festival.html` (descripción en la lista de festivales). |
+| `length` | Cuenta los elementos de una lista. | `{{ festival.patrocinadores.all\|length }}` | `includes/tarjeta_festival.html` (resumen de patrocinadores y escenarios). |
+| `pluralize` | Añade la terminación del plural si el número no es 1. | `patrocinador{{ p\|pluralize:"es" }}` | `includes/tarjeta_festival.html`. |
+| `urlize` | Convierte una dirección web en un enlace. | `{{ perfil.web\|urlize }}` | `includes/tarjeta_festival.html` (web de los patrocinadores), `includes/tarjeta_artista.html` y `includes/tarjeta_top_artista.html` (web del perfil). |
+| `upper` | Pone el texto en mayúsculas. | `{{ asistente.apellidos\|upper }}` | `includes/tarjeta_asistente.html` (apellidos). |
+| `title` | Pone la primera letra de cada palabra en mayúscula. | `{{ asistente.nombre\|title }}` | `includes/tarjeta_asistente.html` (nombre). |
+| `lower` | Pone el texto en minúsculas. | `{{ asistente.email\|lower }}` | `includes/tarjeta_asistente.html` (email). |
+| `timesince` | Indica el tiempo transcurrido desde una fecha. | `hace {{ asistente.carnet.fecha_emision\|timesince }}` | `includes/tarjeta_asistente.html` (antigüedad del carnet). |
+| `yesno` | Convierte un booleano en texto. | `{{ asistente.carnet.activo\|yesno:"Sí,No" }}` | `includes/tarjeta_asistente.html` (carnet activo). |
+| `linebreaksbr` | Convierte los saltos de línea de un texto en `<br>`. | `{{ artista.biografia\|linebreaksbr }}` | `includes/tarjeta_artista.html` y `includes/tarjeta_top_artista.html` (biografía). |
+
+Se pueden encadenar varios filtros: `{{ artista.biografia\|default:"Sin biografía"\|linebreaksbr }}` aplica primero `default` y después `linebreaksbr`.
+
+En la lista de festivales la descripción se corta a 120 caracteres con `truncatechars`; la descripción completa se ve en la página de detalle de cada festival.
