@@ -3,14 +3,14 @@
     <h2>{{ asistente.apellidos }}, {{ asistente.nombre }}</h2>
     <p>
         <strong>Email:</strong> {{ asistente.email }}<br>
-                <strong>Teléfono:</strong> {% firstof asistente.telefono "No indicado" %}<br>
+        <strong>Teléfono:</strong> {% firstof asistente.telefono "No indicado" %}<br>
         <strong>Nacimiento:</strong> {{ asistente.fecha_nacimiento|date:"d/m/Y" }}
     </p>
 
     <h3>Carnet</h3>
     <p>
         Código: {{ asistente.carnet.codigo }}<br>
-        Puntos: {{ asistente.carnet.puntos }}<br>
+        Puntos: {{ asistente.carnet.puntos }}{% if asistente.carnet.puntos < 100 or not asistente.carnet.activo %} <em>(carnet básico o inactivo)</em>{% endif %}<br>
         Emitido: {{ asistente.carnet.fecha_emision|date:"d/m/Y" }}<br>
         Activo: {% if asistente.carnet.activo %}Sí{% else %}No{% endif %}
     </p>

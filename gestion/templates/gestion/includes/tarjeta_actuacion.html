@@ -6,7 +6,7 @@
         <strong>Duración:</strong> {{ actuacion.duracion }}<br>
         <strong>Caché pactado:</strong> {{ actuacion.cache_pactado }} €<br>
         <strong>Cancelada:</strong> {% if actuacion.cancelada %}Sí{% else %}No{% endif %}<br>
-        <strong>Escenario:</strong> Sin asignar
+        <strong>Escenario:</strong> {% if actuacion.escenario is None %}Sin asignar{% else %}{{ actuacion.escenario.nombre }}{% endif %}
     </p>
 
     <h3>Artista</h3>

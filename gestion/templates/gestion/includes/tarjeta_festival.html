@@ -1,10 +1,10 @@
 {# Recibe: festival #}
 <div class="tarjeta">
-    <h2>{{ festival.nombre }}</h2>
+    <h2>{{ festival.nombre }}{% if not festival.activo %} <small>(no activo)</small>{% endif %}</h2>
     <p>{{ festival.descripcion }}</p>
     <p>
         <strong>Fechas:</strong> {{ festival.fecha_inicio|date:"d/m/Y" }} - {{ festival.fecha_fin|date:"d/m/Y" }}<br>
-        <strong>Aforo:</strong> {{ festival.aforo }}<br>
+        <strong>Aforo:</strong> {{ festival.aforo }}{% if festival.aforo != festival.recinto.capacidad %} (el recinto admite {{ festival.recinto.capacidad }}){% endif %}{% if festival.aforo > 15000 %} - Gran festival{% elif festival.aforo < 1000 %} - Festival íntimo{% endif %}<br>
         <strong>Activo:</strong> {% if festival.activo %}Sí{% else %}No{% endif %}
     </p>
 

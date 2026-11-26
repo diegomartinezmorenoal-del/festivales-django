@@ -16,6 +16,7 @@
         Caché: {{ perfil.cache }} €<br>
         Contrato exclusivo: {% if perfil.contrato_exclusivo %}Sí{% else %}No{% endif %}<br>
         Alta: {{ perfil.fecha_alta|date:"d/m/Y" }}
+        {% if perfil.contrato_exclusivo and artista.popularidad >= 80 %}<br><strong>★ Artista destacado con contrato exclusivo</strong>{% endif %}
     </p>
     {% endwith %}
 

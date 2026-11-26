@@ -742,3 +742,34 @@ Se usan 12 template tags diferentes (el requisito pedía al menos 5):
 | `{% now %}` | Muestra la fecha actual con el formato indicado. | `includes/pie.html`: `{% now "Y" %}` muestra el año. |
 | `{# ... #}` | Comentario de plantilla (no aparece en el HTML). | Todos los `includes/tarjeta_*.html`, para indicar qué variable reciben. |
 
+### 17.3 Bucles `for` refactorizados con `include`
+
+En cada página de lista, el cuerpo del bucle `for` está en una plantilla aparte dentro de `gestion/templates/gestion/includes/`, y el bucle solo la incluye con `{% include %}`. La plantilla incluida ve las mismas variables que la página (la variable del bucle y `forloop`).
+
+| Página de lista | Plantilla incluida en el `for` | Variable que recibe |
+|---|---|---|
+| `lista_festivales.html` | `includes/tarjeta_festival.html` | `festival` |
+| `festivales_por_anio.html` | `includes/tarjeta_festival_anio.html` | `festival` |
+| `top_artistas.html` | `includes/tarjeta_top_artista.html` | `artista` y `forloop.counter` |
+| `artistas_por_genero.html` | `includes/tarjeta_artista.html` | `artista` |
+| `lista_asistentes.html` | `includes/tarjeta_asistente.html` | `asistente` |
+| `entradas_festival.html` | `includes/tarjeta_entrada.html` | `entrada` |
+| `actuaciones_sin_escenario.html` | `includes/tarjeta_actuacion.html` | `actuacion` |
+| `estadisticas_entradas.html` | `includes/tarjeta_entrada_cara.html` | `entrada` y `forloop.counter` |
+
+### 17.4 Operadores usados en los `if`
+
+Se usan 10 operadores diferentes (el requisito pedía al menos 5):
+
+| Operador | Qué hace | Dónde se usa |
+|---|---|---|
+| `>=` | Mayor o igual | `includes/tarjeta_artista.html` y `includes/tarjeta_top_artista.html`: `{% if artista.popularidad >= 80 %}Estrella{% elif artista.popularidad >= 50 %}...` |
+| `>` | Mayor que | `includes/tarjeta_festival.html`: `{% if festival.aforo > 15000 %}` muestra "Gran festival". |
+| `<` | Menor que | `includes/tarjeta_festival.html`: `{% elif festival.aforo < 1000 %}` muestra "Festival íntimo". `includes/tarjeta_asistente.html`: `asistente.carnet.puntos < 100`. |
+| `==` | Igual a | `includes/tarjeta_entrada_cara.html`: `{% if entrada.tipo == 'vip' %}` añade "★ VIP". |
+| `!=` | Distinto de | `includes/tarjeta_festival.html`: `{% if festival.aforo != festival.recinto.capacidad %}` indica la capacidad del recinto cuando no coincide con el aforo. |
+| `and` | Se cumplen las dos condiciones | `includes/tarjeta_artista.html` y `includes/tarjeta_top_artista.html`: `{% if perfil.contrato_exclusivo and artista.popularidad >= 80 %}` muestra "Artista destacado". |
+| `or` | Se cumple alguna de las dos | `includes/tarjeta_asistente.html`: `{% if asistente.carnet.puntos < 100 or not asistente.carnet.activo %}` muestra "carnet básico o inactivo". |
+| `not` | Niega una condición | `includes/tarjeta_festival.html`: `{% if not festival.activo %}` muestra "(no activo)". `includes/tarjeta_asistente.html`: `not asistente.carnet.activo`. |
+| `is` | Es exactamente el mismo valor | `includes/tarjeta_actuacion.html`: `{% if actuacion.escenario is None %}Sin asignar{% else %}...` |
+| `is not` | No es exactamente el mismo valor | `includes/tarjeta_artista.html` y `includes/tarjeta_top_artista.html`: `{% if actuacion.escenario is not None %}` en la tabla de actuaciones. |

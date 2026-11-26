@@ -3,7 +3,7 @@
     <h2>Entrada {{ entrada.codigo }}</h2>
     <p>
         <strong>Tipo:</strong> {{ entrada.get_tipo_display }}<br>
-        <strong>Precio:</strong> {{ entrada.precio }} €<br>
+        <strong>Precio:</strong> {{ entrada.precio }} €{% if entrada.tipo == 'vip' %} ★ VIP{% endif %}</h3>
         <strong>Comprada:</strong> {{ entrada.fecha_compra|date:"d/m/Y H:i" }}<br>
         <strong>Usada:</strong> {% if entrada.usada %}Sí{% else %}No{% endif %}
     </p>

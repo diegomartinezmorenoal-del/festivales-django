@@ -15,7 +15,8 @@
         Instagram: {{ artista.perfil.instagram }}<br>
         Caché: {{ artista.perfil.cache }} €<br>
         Contrato exclusivo: {% if artista.perfil.contrato_exclusivo %}Sí{% else %}No{% endif %}<br>
-        Alta: {{ artista.perfil.fecha_alta|date:"d/m/Y" }}
+        Alta: {{ perfil.fecha_alta|date:"d/m/Y" }}
+        {% if perfil.contrato_exclusivo and artista.popularidad >= 80 %}<br><strong>★ Artista destacado con contrato exclusivo</strong>{% endif %}
     </p>
 
     <h3>Actuaciones</h3>
@@ -27,7 +28,7 @@
         {% for actuacion in artista.actuacion_set.all %}
         <tr>
             <td><a href="{% url 'detalle_festival' actuacion.festival.id %}">{{ actuacion.festival.nombre }}</a></td>
-            <td>{% if actuacion.escenario %}{{ actuacion.escenario.nombre }}{% else %}Sin asignar{% endif %}</td>
+                      <td>{% if actuacion.escenario is not None %}{{ actuacion.escenario.nombre }}{% else %}Sin asignar{% endif %}</td>
             <td>{{ actuacion.fecha_hora|date:"d/m/Y H:i" }}</td>
             <td>{{ actuacion.duracion }}</td>
             <td>{{ actuacion.cache_pactado }} €</td>
