@@ -823,4 +823,57 @@ Se usan 14 filtros diferentes (el requisito pedía al menos 10): 13 de Django y 
 
 Se pueden encadenar varios filtros: `{{ artista.biografia\|default:"Sin biografía"\|linebreaksbr }}` aplica primero `default` y después `linebreaksbr`.
 
-En la lista de festivales la descripción se corta a 120 caracteres con `truncatechars`; la descripción completa se ve en la página de detalle de cada festival.
+En la lista de festivales la descripción se corta a 120 caracteres con `truncatechars`; la descripción completa se ve en la página de detalle de cada festival.### 17.7 Código nuevo no visto en clase (archivos estáticos, rutas y JavaScript)
+
+#### Archivos estáticos en las plantillas
+
+| Código | Qué hace |
+|---|---|
+| `{% load static %}` | Activa el tag `{% static %}` en esa plantilla. Va en la primera línea de `base.html`. |
+| `{% static 'gestion/css/estilos.css' %}` | Genera la dirección de un archivo estático (`/static/gestion/css/estilos.css`). Se usa para el CSS, el JS y el logo. |
+| `gestion/static/gestion/...` | Carpeta de estáticos de la app. Se repite el nombre `gestion` para evitar choques con archivos de otras apps. |
+| `<script src="..." defer>` | `defer` hace que el navegador cargue el JS sin bloquear la página y lo ejecute cuando el HTML ya está listo. |
+| `<img src="..." alt="...">` | Muestra una imagen. `alt` es el texto que se lee si la imagen no carga y el que usan los lectores de pantalla. |
+
+#### Servir los estáticos con `DEBUG = False` (`festivales/urls.py`)
+
+Con `DEBUG = False`, `runserver` no sirve archivos estáticos. Para que la web se vea con estilos sin opciones especiales, se añadió una ruta propia:
+
+```python
+re_path(r'^static/(?P<path>.*)$', serve,
+        {'document_root': settings.BASE_DIR / 'gestion' / 'static'}),
+```
+
+| Código | Qué hace |
+|---|---|
+| `from django.views.static import serve` | Vista de Django que devuelve un archivo desde una carpeta. |
+| `re_path(r'^static/(?P<path>.*)$', ...)` | Ruta con expresión regular. `(?P<path>.*)` captura el resto de la dirección (`gestion/css/estilos.css`) y se la pasa a `serve` como `path`. |
+| `document_root` | Carpeta de la que `serve` coge los archivos. |
+| `settings.BASE_DIR / 'gestion' / 'static'` | Ruta a esa carpeta. La `/` une partes de una ruta (es de `pathlib`). |
+
+Para producción real se usaría un servidor web (como Nginx) o la librería `whitenoise`; esta ruta es solo para poder probar el proyecto con `runserver`.
+
+#### JavaScript (`gestion/static/gestion/js/main.js`)
+
+| Código | Qué hace |
+|---|---|
+| `window.location.pathname` | Dirección de la página actual (por ejemplo `/festivales/`). |
+| `document.querySelectorAll('.menu a')` | Devuelve todos los enlaces del menú. |
+| `enlaces.forEach(function (enlace) {...})` | Recorre cada enlace. |
+| `enlace.getAttribute('href')` | Lee el destino de un enlace. |
+| `classList.add('activo')` | Añade la clase CSS `activo` al elemento. |
+| `document.createElement('button')` | Crea un elemento nuevo (el botón "Subir"). |
+| `document.body.appendChild(boton)` | Añade ese elemento al final de la página. |
+| `addEventListener('click', ...)` | Ejecuta una función cuando se hace clic. Con `'scroll'` lo hace al desplazar la página. |
+| `window.scrollTo({ top: 0, behavior: 'smooth' })` | Sube al principio de la página con una animación suave. |
+| `window.scrollY` | Cuántos píxeles se ha bajado la página. |
+| `condición ? valor1 : valor2` | Operador ternario: devuelve `valor1` si se cumple la condición y `valor2` si no. |
+
+#### CSS destacado (`gestion/static/gestion/css/estilos.css`)
+
+| Código | Qué hace |
+|---|---|
+| `display: flex` | Coloca los elementos hijos en una fila. En el menú y en la cabecera. |
+| `.menu li:hover > ul { display: block; }` | Muestra el submenú al pasar el ratón por encima del elemento. |
+| `position: absolute` y `position: fixed` | Colocan un elemento en un punto concreto: relativo a su elemento padre (submenús) o a la ventana (botón "Subir"). |
+| `.fila-impar { ... }` | Color de las filas alternas de las tablas; la clase la reparte el tag `{% cycle %}`. |
