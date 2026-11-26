@@ -1,4 +1,5 @@
 {# Recibe: artista #}
+{% load formatos %}
 <div class="tarjeta">
     <h2>{{ artista.nombre_artistico }}</h2>
     <p>
@@ -31,7 +32,7 @@
             <td><a href="{% url 'detalle_festival' actuacion.festival.id %}">{{ actuacion.festival.nombre }}</a></td>
             <td>{% if actuacion.escenario %}{{ actuacion.escenario.nombre }}{% else %}Sin asignar{% endif %}</td>
             <td>{{ actuacion.fecha_hora|date:"d/m/Y H:i" }}</td>
-            <td>{{ actuacion.duracion }}</td>
+            <td>{{ actuacion.duracion|duracion_hm }}</td>
             <td>{{ actuacion.cache_pactado }} €</td>
             <td>{% if actuacion.cancelada %}Sí{% else %}No{% endif %}</td>
         </tr>

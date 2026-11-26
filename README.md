@@ -773,3 +773,30 @@ Se usan 10 operadores diferentes (el requisito pedía al menos 5):
 | `not` | Niega una condición | `includes/tarjeta_festival.html`: `{% if not festival.activo %}` muestra "(no activo)". `includes/tarjeta_asistente.html`: `not asistente.carnet.activo`. |
 | `is` | Es exactamente el mismo valor | `includes/tarjeta_actuacion.html`: `{% if actuacion.escenario is None %}Sin asignar{% else %}...` |
 | `is not` | No es exactamente el mismo valor | `includes/tarjeta_artista.html` y `includes/tarjeta_top_artista.html`: `{% if actuacion.escenario is not None %}` en la tabla de actuaciones. |
+
+### 17.5 Formato de fechas y horas
+
+En `festivales/settings.py` el idioma es `LANGUAGE_CODE = 'es-es'`, la zona horaria es `TIME_ZONE = 'Europe/Madrid'` y `USE_TZ = True`. Con esto, las fechas con hora se guardan en UTC en la base de datos y se muestran en hora de Madrid.
+
+| Tipo de dato | Campos | Formato | Ejemplo | Dónde se usa |
+|---|---|---|---|---|
+| `DateField` | `fecha_inicio` y `fecha_fin` (Festival), `fecha_nacimiento` (Asistente), `fecha_formacion` (Artista) | `\|date:"d/m/Y"` | 26/11/2026 | `detalle_festival.html` y los `includes/tarjeta_*.html` de festival, asistente, entrada, artista y actuación |
+| `DateTimeField` con hora | `fecha_hora` (Actuacion), `fecha_compra` (Entrada) | `\|date:"d/m/Y H:i"` | 26/11/2026 21:30 | `detalle_festival.html`, `includes/tarjeta_artista.html`, `includes/tarjeta_top_artista.html`, `includes/tarjeta_festival_anio.html`, `includes/tarjeta_actuacion.html`, `includes/tarjeta_asistente.html`, `includes/tarjeta_entrada.html`, `includes/tarjeta_entrada_cara.html` |
+| `DateTimeField` solo la fecha | `fecha_alta` (PerfilArtista), `fecha_emision` (CarnetAsistente) | `\|date:"d/m/Y"` | 20/10/2026 | `includes/tarjeta_artista.html`, `includes/tarjeta_top_artista.html`, `includes/tarjeta_asistente.html`, `includes/tarjeta_entrada.html` |
+| `DurationField` | `duracion` (Actuacion) | `\|duracion_hm` (filtro propio) | 1 h 30 min | `detalle_festival.html`, `includes/tarjeta_artista.html`, `includes/tarjeta_top_artista.html`, `includes/tarjeta_festival_anio.html`, `includes/tarjeta_actuacion.html` |
+| Fecha actual | (no es un campo) | `{% now "Y" %}` | 2026 | `includes/pie.html` |
+
+Django no tiene ningún filtro para mostrar una duración (`timedelta`) y la enseñaba como `1:30:00`. Por eso se creó un filtro propio.
+
+#### Filtro propio `duracion_hm`
+
+Está en `gestion/templatetags/formatos.py`. Para usarlo hay que escribir `{% load formatos %}` al principio de cada plantilla que lo utilice. Si se arranca el servidor antes de crear la carpeta `templatetags`, hay que reiniciarlo.
+
+| Código | Qué hace |
+|---|---|
+| `gestion/templatetags/` con un `__init__.py` | Carpeta donde Django busca los filtros y tags propios. El archivo `__init__.py` la convierte en un paquete de Python. |
+| `register = template.Library()` | Crea el registro donde se anotan los filtros propios. |
+| `@register.filter` | Decorador que convierte la función en un filtro de plantilla. El nombre del filtro es el de la función. |
+| `duracion.total_seconds()` | Método de `timedelta` que devuelve la duración completa en segundos. |
+| `divmod(minutos_totales, 60)` | Devuelve a la vez el cociente y el resto de la división: aquí, las horas y los minutos sobrantes. |
+| `f'{horas} h {minutos} min'` | f-string: inserta el valor de las variables dentro del texto. |

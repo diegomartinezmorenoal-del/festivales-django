@@ -1,4 +1,5 @@
 {% extends 'gestion/base.html' %}
+{% load formatos %}
 
 {% block titulo %}{{ festival.nombre }}{% endblock %}
 
@@ -75,7 +76,7 @@
             <td>{{ actuacion.artista.get_genero_display }}</td>
             <td>{% if actuacion.escenario %}{{ actuacion.escenario.nombre }}{% else %}Sin asignar{% endif %}</td>
             <td>{{ actuacion.fecha_hora|date:"d/m/Y H:i" }}</td>
-            <td>{{ actuacion.duracion }}</td>
+            <td>{{ actuacion.duracion|duracion_hm }}</td>
             <td>{{ actuacion.cache_pactado }} €</td>
             <td>{% if actuacion.cancelada %}Sí{% else %}No{% endif %}</td>
         </tr>
