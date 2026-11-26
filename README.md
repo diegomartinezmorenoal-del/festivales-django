@@ -694,7 +694,7 @@ El fixture `datos_pruebas.json` contiene datos de todos los modelos y varias act
 
 ---
 
-## 15. Código no visto en clase (URLs y vistas)
+## 16. Código no visto en clase (URLs y vistas)
 
 | Elemento | Explicación |
 |---|---|
@@ -706,3 +706,174 @@ El fixture `datos_pruebas.json` contiene datos de todos los modelos y varias act
 | `forloop.counter` | Contador del bucle, empieza en 1. |
 | `get_<campo>_display` | Método que Django crea para campos con `choices`: devuelve el texto legible. |
 | `\|date:"d/m/Y"` | Filtro que da formato a una fecha. |
+## 17. Plantillas, herencia y archivos estáticos
+
+### 17.1 Estructura de plantillas
+
+| Archivo | Función |
+|---|---|
+| `gestion/templates/gestion/base.html` | Plantilla base. Incluye el menú y el pie, carga el CSS y el JS y define los bloques `titulo`, `cabecera` y `contenido`. Todas las páginas heredan de ella. |
+| `gestion/templates/gestion/includes/menu.html` | Menú de navegación superior con los enlaces de la web. |
+| `gestion/templates/gestion/includes/pie.html` | Pie de página. |
+| `gestion/templates/gestion/includes/tarjeta_*.html` | Cuerpo de cada bucle `for` de las páginas de lista (ver apartado 17.3). |
+| `gestion/templates/gestion/*.html` | Páginas de la web. Cada una pone su título en el bloque `cabecera` y su contenido en el bloque `contenido`. |
+| `gestion/templates/gestion/errores/*.html` | Páginas de error 400, 403, 404 y 500. También heredan de `base.html`. |
+| `gestion/static/gestion/css/estilos.css` | Estilos de toda la web. |
+| `gestion/static/gestion/js/main.js` | JavaScript: marca el enlace activo del menú y muestra el botón "Subir". |
+| `gestion/static/gestion/img/logo.svg` | Logotipo del proyecto, que aparece en la cabecera de `base.html`. |
+
+### 17.2 Template tags usados
+
+Se usan 12 template tags diferentes (el requisito pedía al menos 5):
+
+| Tag | Qué hace | Dónde se usa |
+|---|---|---|
+| `{% if %} ... {% else %} ... {% endif %}` | Condicional. | `includes/tarjeta_festival.html` (festival activo), `includes/tarjeta_actuacion.html`, `includes/tarjeta_entrada.html`, `detalle_festival.html` |
+| `{% elif %}` | Segunda condición dentro de un `if`. | `includes/tarjeta_artista.html` y `includes/tarjeta_top_artista.html`: clasifican al artista como Estrella, Consolidado o Emergente según su popularidad. |
+| `{% for %} ... {% empty %} ... {% endfor %}` | Bucle; `empty` se muestra si la lista está vacía. | Todas las páginas de lista (`lista_festivales.html`, `top_artistas.html`, `lista_asistentes.html`...) y dentro de las tarjetas (`includes/tarjeta_artista.html`, para las actuaciones y los seguidores). |
+| `{% with %} ... {% endwith %}` | Guarda un valor en una variable para no repetir la consulta. | `includes/tarjeta_artista.html` y `includes/tarjeta_top_artista.html`: `{% with perfil=artista.perfil %}`. |
+| `{% firstof %}` | Muestra el primer valor que no esté vacío. | `includes/tarjeta_artista.html` y `includes/tarjeta_top_artista.html` (Instagram, con "No indicado" si está vacío); `includes/tarjeta_asistente.html` (teléfono). |
+| `{% cycle %}` | Alterna valores en cada vuelta del bucle. | `includes/tarjeta_artista.html`, `includes/tarjeta_top_artista.html` y `includes/tarjeta_asistente.html`: `{% cycle 'fila-par' 'fila-impar' %}` da color alterno a las filas de las tablas. |
+| `{% include %}` | Inserta otra plantilla. | `base.html` (menú y pie) y cada página de lista (cuerpo del `for`). |
+| `{% extends %}` | Hereda de otra plantilla. | Todas las páginas, incluidas las de error. |
+| `{% block %}` | Define una zona que las plantillas hijas rellenan. | `base.html` (`titulo`, `cabecera`, `contenido`) y todas las páginas. |
+| `{% url %}` | Genera la dirección de una URL a partir de su `name`. | `includes/menu.html`, `includes/pie.html` y la mayoría de páginas. |
+| `{% load static %}` y `{% static %}` | Cargan y generan la dirección de archivos estáticos. | `base.html` (CSS, JS y logo). |
+| `{% now %}` | Muestra la fecha actual con el formato indicado. | `includes/pie.html`: `{% now "Y" %}` muestra el año. |
+| `{# ... #}` | Comentario de plantilla (no aparece en el HTML). | Todos los `includes/tarjeta_*.html`, para indicar qué variable reciben. |
+
+### 17.3 Bucles `for` refactorizados con `include`
+
+En cada página de lista, el cuerpo del bucle `for` está en una plantilla aparte dentro de `gestion/templates/gestion/includes/`, y el bucle solo la incluye con `{% include %}`. La plantilla incluida ve las mismas variables que la página (la variable del bucle y `forloop`).
+
+| Página de lista | Plantilla incluida en el `for` | Variable que recibe |
+|---|---|---|
+| `lista_festivales.html` | `includes/tarjeta_festival.html` | `festival` |
+| `festivales_por_anio.html` | `includes/tarjeta_festival_anio.html` | `festival` |
+| `top_artistas.html` | `includes/tarjeta_top_artista.html` | `artista` y `forloop.counter` |
+| `artistas_por_genero.html` | `includes/tarjeta_artista.html` | `artista` |
+| `lista_asistentes.html` | `includes/tarjeta_asistente.html` | `asistente` |
+| `entradas_festival.html` | `includes/tarjeta_entrada.html` | `entrada` |
+| `actuaciones_sin_escenario.html` | `includes/tarjeta_actuacion.html` | `actuacion` |
+| `estadisticas_entradas.html` | `includes/tarjeta_entrada_cara.html` | `entrada` y `forloop.counter` |
+
+### 17.4 Operadores usados en los `if`
+
+Se usan 10 operadores diferentes (el requisito pedía al menos 5):
+
+| Operador | Qué hace | Dónde se usa |
+|---|---|---|
+| `>=` | Mayor o igual | `includes/tarjeta_artista.html` y `includes/tarjeta_top_artista.html`: `{% if artista.popularidad >= 80 %}Estrella{% elif artista.popularidad >= 50 %}...` |
+| `>` | Mayor que | `includes/tarjeta_festival.html`: `{% if festival.aforo > 15000 %}` muestra "Gran festival". |
+| `<` | Menor que | `includes/tarjeta_festival.html`: `{% elif festival.aforo < 1000 %}` muestra "Festival íntimo". `includes/tarjeta_asistente.html`: `asistente.carnet.puntos < 100`. |
+| `==` | Igual a | `includes/tarjeta_entrada_cara.html`: `{% if entrada.tipo == 'vip' %}` añade "★ VIP". |
+| `!=` | Distinto de | `includes/tarjeta_festival.html`: `{% if festival.aforo != festival.recinto.capacidad %}` indica la capacidad del recinto cuando no coincide con el aforo. |
+| `and` | Se cumplen las dos condiciones | `includes/tarjeta_artista.html` y `includes/tarjeta_top_artista.html`: `{% if perfil.contrato_exclusivo and artista.popularidad >= 80 %}` muestra "Artista destacado". |
+| `or` | Se cumple alguna de las dos | `includes/tarjeta_asistente.html`: `{% if asistente.carnet.puntos < 100 or not asistente.carnet.activo %}` muestra "carnet básico o inactivo". |
+| `not` | Niega una condición | `includes/tarjeta_festival.html`: `{% if not festival.activo %}` muestra "(no activo)". `includes/tarjeta_asistente.html`: `not asistente.carnet.activo`. |
+| `is` | Es exactamente el mismo valor | `includes/tarjeta_actuacion.html`: `{% if actuacion.escenario is None %}Sin asignar{% else %}...` |
+| `is not` | No es exactamente el mismo valor | `includes/tarjeta_artista.html` y `includes/tarjeta_top_artista.html`: `{% if actuacion.escenario is not None %}` en la tabla de actuaciones. |
+
+### 17.5 Formato de fechas y horas
+
+En `festivales/settings.py` el idioma es `LANGUAGE_CODE = 'es-es'`, la zona horaria es `TIME_ZONE = 'Europe/Madrid'` y `USE_TZ = True`. Con esto, las fechas con hora se guardan en UTC en la base de datos y se muestran en hora de Madrid.
+
+| Tipo de dato | Campos | Formato | Ejemplo | Dónde se usa |
+|---|---|---|---|---|
+| `DateField` | `fecha_inicio` y `fecha_fin` (Festival), `fecha_nacimiento` (Asistente), `fecha_formacion` (Artista) | `\|date:"d/m/Y"` | 26/11/2026 | `detalle_festival.html` y los `includes/tarjeta_*.html` de festival, asistente, entrada, artista y actuación |
+| `DateTimeField` con hora | `fecha_hora` (Actuacion), `fecha_compra` (Entrada) | `\|date:"d/m/Y H:i"` | 26/11/2026 21:30 | `detalle_festival.html`, `includes/tarjeta_artista.html`, `includes/tarjeta_top_artista.html`, `includes/tarjeta_festival_anio.html`, `includes/tarjeta_actuacion.html`, `includes/tarjeta_asistente.html`, `includes/tarjeta_entrada.html`, `includes/tarjeta_entrada_cara.html` |
+| `DateTimeField` solo la fecha | `fecha_alta` (PerfilArtista), `fecha_emision` (CarnetAsistente) | `\|date:"d/m/Y"` | 20/10/2026 | `includes/tarjeta_artista.html`, `includes/tarjeta_top_artista.html`, `includes/tarjeta_asistente.html`, `includes/tarjeta_entrada.html` |
+| `DurationField` | `duracion` (Actuacion) | `\|duracion_hm` (filtro propio) | 1 h 30 min | `detalle_festival.html`, `includes/tarjeta_artista.html`, `includes/tarjeta_top_artista.html`, `includes/tarjeta_festival_anio.html`, `includes/tarjeta_actuacion.html` |
+| Fecha actual | (no es un campo) | `{% now "Y" %}` | 2026 | `includes/pie.html` |
+
+Django no tiene ningún filtro para mostrar una duración (`timedelta`) y la enseñaba como `1:30:00`. Por eso se creó un filtro propio.
+
+#### Filtro propio `duracion_hm`
+
+Está en `gestion/templatetags/formatos.py`. Para usarlo hay que escribir `{% load formatos %}` al principio de cada plantilla que lo utilice. Si se arranca el servidor antes de crear la carpeta `templatetags`, hay que reiniciarlo.
+
+| Código | Qué hace |
+|---|---|
+| `gestion/templatetags/` con un `__init__.py` | Carpeta donde Django busca los filtros y tags propios. El archivo `__init__.py` la convierte en un paquete de Python. |
+| `register = template.Library()` | Crea el registro donde se anotan los filtros propios. |
+| `@register.filter` | Decorador que convierte la función en un filtro de plantilla. El nombre del filtro es el de la función. |
+| `duracion.total_seconds()` | Método de `timedelta` que devuelve la duración completa en segundos. |
+| `divmod(minutos_totales, 60)` | Devuelve a la vez el cociente y el resto de la división: aquí, las horas y los minutos sobrantes. |
+| `f'{horas} h {minutos} min'` | f-string: inserta el valor de las variables dentro del texto. |
+### 17.6 Template filters usados
+
+Se usan 14 filtros diferentes (el requisito pedía al menos 10): 13 de Django y 1 propio.
+
+| Filtro | Qué hace | Ejemplo | Dónde se usa |
+|---|---|---|---|
+| `date` | Da formato a una fecha. | `{{ festival.fecha_inicio\|date:"d/m/Y" }}` | Todas las fechas del proyecto (ver apartado 17.5). |
+| `default` | Muestra un valor alternativo si el dato está vacío. | `{{ artista.biografia\|default:"Sin biografía" }}` | `includes/tarjeta_artista.html`, `includes/tarjeta_top_artista.html` y `estadisticas_entradas.html` (importes a 0 si no hay datos). |
+| `floatformat` | Redondea un número a los decimales indicados. | `{{ estadisticas.precio_medio\|floatformat:2 }}` | `estadisticas_entradas.html` (precio medio). |
+| `duracion_hm` | **Filtro propio.** Convierte una duración en horas y minutos. | `{{ actuacion.duracion\|duracion_hm }}` | `detalle_festival.html` y los includes de artista, top artista, festival por año y actuación. |
+| `truncatechars` | Corta un texto largo a un máximo de caracteres y añade `…`. | `{{ festival.descripcion\|truncatechars:120 }}` | `includes/tarjeta_festival.html` (descripción en la lista de festivales). |
+| `length` | Cuenta los elementos de una lista. | `{{ festival.patrocinadores.all\|length }}` | `includes/tarjeta_festival.html` (resumen de patrocinadores y escenarios). |
+| `pluralize` | Añade la terminación del plural si el número no es 1. | `patrocinador{{ p\|pluralize:"es" }}` | `includes/tarjeta_festival.html`. |
+| `urlize` | Convierte una dirección web en un enlace. | `{{ perfil.web\|urlize }}` | `includes/tarjeta_festival.html` (web de los patrocinadores), `includes/tarjeta_artista.html` y `includes/tarjeta_top_artista.html` (web del perfil). |
+| `upper` | Pone el texto en mayúsculas. | `{{ asistente.apellidos\|upper }}` | `includes/tarjeta_asistente.html` (apellidos). |
+| `title` | Pone la primera letra de cada palabra en mayúscula. | `{{ asistente.nombre\|title }}` | `includes/tarjeta_asistente.html` (nombre). |
+| `lower` | Pone el texto en minúsculas. | `{{ asistente.email\|lower }}` | `includes/tarjeta_asistente.html` (email). |
+| `timesince` | Indica el tiempo transcurrido desde una fecha. | `hace {{ asistente.carnet.fecha_emision\|timesince }}` | `includes/tarjeta_asistente.html` (antigüedad del carnet). |
+| `yesno` | Convierte un booleano en texto. | `{{ asistente.carnet.activo\|yesno:"Sí,No" }}` | `includes/tarjeta_asistente.html` (carnet activo). |
+| `linebreaksbr` | Convierte los saltos de línea de un texto en `<br>`. | `{{ artista.biografia\|linebreaksbr }}` | `includes/tarjeta_artista.html` y `includes/tarjeta_top_artista.html` (biografía). |
+
+Se pueden encadenar varios filtros: `{{ artista.biografia\|default:"Sin biografía"\|linebreaksbr }}` aplica primero `default` y después `linebreaksbr`.
+
+En la lista de festivales la descripción se corta a 120 caracteres con `truncatechars`; la descripción completa se ve en la página de detalle de cada festival.### 17.7 Código nuevo no visto en clase (archivos estáticos, rutas y JavaScript)
+
+#### Archivos estáticos en las plantillas
+
+| Código | Qué hace |
+|---|---|
+| `{% load static %}` | Activa el tag `{% static %}` en esa plantilla. Va en la primera línea de `base.html`. |
+| `{% static 'gestion/css/estilos.css' %}` | Genera la dirección de un archivo estático (`/static/gestion/css/estilos.css`). Se usa para el CSS, el JS y el logo. |
+| `gestion/static/gestion/...` | Carpeta de estáticos de la app. Se repite el nombre `gestion` para evitar choques con archivos de otras apps. |
+| `<script src="..." defer>` | `defer` hace que el navegador cargue el JS sin bloquear la página y lo ejecute cuando el HTML ya está listo. |
+| `<img src="..." alt="...">` | Muestra una imagen. `alt` es el texto que se lee si la imagen no carga y el que usan los lectores de pantalla. |
+
+#### Servir los estáticos con `DEBUG = False` (`festivales/urls.py`)
+
+Con `DEBUG = False`, `runserver` no sirve archivos estáticos. Para que la web se vea con estilos sin opciones especiales, se añadió una ruta propia:
+
+```python
+re_path(r'^static/(?P<path>.*)$', serve,
+        {'document_root': settings.BASE_DIR / 'gestion' / 'static'}),
+```
+
+| Código | Qué hace |
+|---|---|
+| `from django.views.static import serve` | Vista de Django que devuelve un archivo desde una carpeta. |
+| `re_path(r'^static/(?P<path>.*)$', ...)` | Ruta con expresión regular. `(?P<path>.*)` captura el resto de la dirección (`gestion/css/estilos.css`) y se la pasa a `serve` como `path`. |
+| `document_root` | Carpeta de la que `serve` coge los archivos. |
+| `settings.BASE_DIR / 'gestion' / 'static'` | Ruta a esa carpeta. La `/` une partes de una ruta (es de `pathlib`). |
+
+Para producción real se usaría un servidor web (como Nginx) o la librería `whitenoise`; esta ruta es solo para poder probar el proyecto con `runserver`.
+
+#### JavaScript (`gestion/static/gestion/js/main.js`)
+
+| Código | Qué hace |
+|---|---|
+| `window.location.pathname` | Dirección de la página actual (por ejemplo `/festivales/`). |
+| `document.querySelectorAll('.menu a')` | Devuelve todos los enlaces del menú. |
+| `enlaces.forEach(function (enlace) {...})` | Recorre cada enlace. |
+| `enlace.getAttribute('href')` | Lee el destino de un enlace. |
+| `classList.add('activo')` | Añade la clase CSS `activo` al elemento. |
+| `document.createElement('button')` | Crea un elemento nuevo (el botón "Subir"). |
+| `document.body.appendChild(boton)` | Añade ese elemento al final de la página. |
+| `addEventListener('click', ...)` | Ejecuta una función cuando se hace clic. Con `'scroll'` lo hace al desplazar la página. |
+| `window.scrollTo({ top: 0, behavior: 'smooth' })` | Sube al principio de la página con una animación suave. |
+| `window.scrollY` | Cuántos píxeles se ha bajado la página. |
+| `condición ? valor1 : valor2` | Operador ternario: devuelve `valor1` si se cumple la condición y `valor2` si no. |
+
+#### CSS destacado (`gestion/static/gestion/css/estilos.css`)
+
+| Código | Qué hace |
+|---|---|
+| `display: flex` | Coloca los elementos hijos en una fila. En el menú y en la cabecera. |
+| `.menu li:hover > ul { display: block; }` | Muestra el submenú al pasar el ratón por encima del elemento. |
+| `position: absolute` y `position: fixed` | Colocan un elemento en un punto concreto: relativo a su elemento padre (submenús) o a la ventana (botón "Subir"). |
+| `.fila-impar { ... }` | Color de las filas alternas de las tablas; la clase la reparte el tag `{% cycle %}`. |

@@ -1,9 +1,14 @@
+from django.conf import settings
 from django.contrib import admin
-from django.urls import path, include
+from django.urls import path, re_path, include
+from django.views.static import serve
 
 urlpatterns = [
     path('admin/', admin.site.urls),
     path('', include('gestion.urls')),
+    # Sirve los archivos estáticos
+    re_path(r'^static/(?P<path>.*)$', serve,
+            {'document_root': settings.BASE_DIR / 'gestion' / 'static'}),
 ]
 handler400 = 'gestion.views.error_400'
 handler403 = 'gestion.views.error_403'

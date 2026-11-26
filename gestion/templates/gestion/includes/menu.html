@@ -1,0 +1,38 @@
+<nav class="menu">
+    <ul>
+        <li><a href="{% url 'index' %}">Inicio</a></li>
+
+        <li>
+            <a href="{% url 'lista_festivales' %}">Festivales</a>
+            <ul>
+                <li><a href="{% url 'detalle_festival' 1 %}">Detalle del festival 1</a></li>
+                <li><a href="{% url 'festivales_por_anio' 2026 %}">Festivales de 2026</a></li>
+                <li><a href="{% url 'festivales_por_anio' 2027 %}">Festivales de 2027</a></li>
+            </ul>
+        </li>
+
+        <li>
+            <a href="{% url 'top_artistas' %}">Artistas</a>
+            <ul>
+                <li><a href="{% url 'top_artistas' %}">Top 5 artistas</a></li>
+                <li><a href="{% url 'artistas_por_genero' 'rock' %}">Rock</a></li>
+                <li><a href="{% url 'artistas_por_genero' 'pop' %}">Pop</a></li>
+                <li><a href="{% url 'artistas_por_genero' 'electronica' %}">Electrónica</a></li>
+                <li><a href="{% url 'artistas_por_genero' 'hiphop' %}">Hip hop</a></li>
+                <li><a href="{% url 'artistas_por_genero' 'flamenco' %}">Flamenco</a></li>
+            </ul>
+        </li>
+
+        <li>
+            <a href="{% url 'estadisticas_entradas' %}">Entradas</a>
+            <ul>
+                <li><a href="{% url 'estadisticas_entradas' %}">Estadísticas de entradas</a></li>
+                <li><a href="{% url 'entradas_festival' 1 'vip' %}">Entradas VIP del festival 1</a></li>
+                <li><a href="{% url 'entradas_festival' 1 'general' %}">Entradas generales del festival 1</a></li>
+            </ul>
+        </li>
+
+        <li><a href="{% url 'actuaciones_sin_escenario' %}">Actuaciones sin escenario</a></li>
+        <li><a href="{% url 'lista_asistentes' %}">Asistentes</a></li>
+    </ul>
+</nav>

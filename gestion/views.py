@@ -249,7 +249,7 @@ def festivales_por_anio(request, anio):
     )
     contexto = {
         'festivales': festivales,
-        'añio': anio,
+        'anio': anio,
     }
     return render(request, 'gestion/festivales_por_anio.html', contexto)
 
