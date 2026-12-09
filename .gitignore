@@ -21,3 +21,10 @@ db.sqlite3
 # Sistema
 .DS_Store
 Thumbs.db
+
+# Archivos subidos por los usuarios (solo se versionan los de demostración)
+media/*
+!media/demo/
+
+# Windows
+desktop.ini

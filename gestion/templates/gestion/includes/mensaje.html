@@ -1,0 +1,8 @@
+{# Muestra los mensajes de Django (messages) como "creado correctamente" #}
+{% if messages %}
+<div class="mensajes">
+    {% for mensaje in messages %}
+    <p class="mensaje {{ mensaje.tags }}">{{ mensaje }}</p>
+    {% endfor %}
+</div>
+{% endif %}

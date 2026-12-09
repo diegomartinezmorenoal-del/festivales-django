@@ -1,6 +1,8 @@
 from django.db import models
-from django.core.validators import MinValueValidator
+from django.core.validators import MinValueValidator, FileExtensionValidator
 import uuid
+
+from .validators import validar_tamano_5mb
 
 class Recinto(models.Model):
     nombre = models.CharField(
@@ -25,6 +27,12 @@ class Patrocinador(models.Model):
     aportacion = models.DecimalField(max_digits=10, decimal_places=2, default=0)
     sector = models.CharField(max_length=50, blank=True)
     web = models.URLField(blank=True)
+    logo = models.ImageField(
+        upload_to="patrocinadores/logos/",
+        blank=True,
+        validators=[validar_tamano_5mb],
+        help_text="Imagen del logotipo (máximo 5 MB).",
+    )
 
     def __str__(self):
         return self.nombre
@@ -36,6 +44,12 @@ class Festival(models.Model):
     fecha_fin = models.DateField()
     aforo = models.PositiveIntegerField(default=1000)
     activo = models.BooleanField(default=True)
+    cartel = models.ImageField(
+        upload_to="festivales/carteles/",
+        blank=True,
+        validators=[validar_tamano_5mb],
+        help_text="Cartel del festival (máximo 5 MB).",
+    )
 
     recinto = models.OneToOneField(
         Recinto,
@@ -70,7 +84,18 @@ class Artista(models.Model):
         validators=[MinValueValidator(0)],
     )
     fecha_formacion = models.DateField(null=True, blank=True)
-
+    foto = models.ImageField(
+        upload_to="artistas/fotos/",
+        blank=True,
+        validators=[validar_tamano_5mb],
+        help_text="Foto del artista (máximo 5 MB).",
+    )
+    dossier = models.FileField(
+        upload_to="artistas/dossiers/",
+        blank=True,
+        validators=[FileExtensionValidator(allowed_extensions=["pdf"]), validar_tamano_5mb],
+        help_text="Dossier en PDF (máximo 5 MB).",
+    )
     festivales = models.ManyToManyField(
         Festival,
         through="Actuacion",
