@@ -3,7 +3,7 @@ from django.http import Http404
 from django.db.models import Prefetch, Q, Count, Sum, Avg, Max, Min
 from django.shortcuts import render, redirect, get_object_or_404
 from .models import Festival, Actuacion, Entrada, Artista, Asistente
-from .forms import FestivalForm, FestivalBuscarForm
+from .forms import FestivalForm, FestivalBuscarForm, ArtistaForm, ArtistaBuscarForm
 def index(request):
     # Vista principal
     return render(request, 'gestion/index.html')
@@ -560,5 +560,119 @@ def festival_eliminar(request, id):
         'tipo': 'el festival',
         'aviso': aviso,
         'volver': 'festival_listar',
+    }
+    return render(request, 'gestion/crud/confirmar_eliminar.html', contexto)
+
+
+# ===================== CRUD DE ARTISTAS =====================
+
+def artista_listar(request):
+    # Lista los artistas con búsqueda avanzada por tres campos: nombre
+    # (contiene), género y popularidad mínima. Los filtros se combinan con AND
+    # y solo se aplican los que se rellenan. Para cada artista muestra los
+    # festivales en los que actúa (ManyToMany con tabla intermedia Actuacion).
+    #
+    # SQL equivalente (2 consultas):
+    #   -- 1) Artistas filtrados
+    #   SELECT ar.*
+    #   FROM gestion_artista ar
+    #   WHERE ar.nombre_artistico LIKE '%<nombre>%'
+    #     AND ar.genero = '<genero>'
+    #     AND ar.popularidad >= <popularidad_minima>
+    #   ORDER BY ar.popularidad DESC, ar.nombre_artistico ASC;
+    #
+    #   -- 2) Festivales de esos artistas (prefetch_related)
+    #   SELECT ac.artista_id, f.*
+    #   FROM gestion_festival f
+    #   INNER JOIN gestion_actuacion ac ON f.id = ac.festival_id
+    #   WHERE ac.artista_id IN (<ids de los artistas>);
+    formulario = ArtistaBuscarForm(request.GET or None)
+    artistas = (
+        Artista.objects
+        .prefetch_related('festivales')
+        .order_by('-popularidad', 'nombre_artistico')
+    )
+    if formulario.is_valid():
+        nombre = formulario.cleaned_data['nombre']
+        genero = formulario.cleaned_data['genero']
+        minima = formulario.cleaned_data['popularidad_minima']
+        if nombre:
+            artistas = artistas.filter(nombre_artistico__icontains=nombre)
+        if genero:
+            artistas = artistas.filter(genero=genero)
+        if minima is not None:
+            artistas = artistas.filter(popularidad__gte=minima)
+    contexto = {'formulario': formulario, 'artistas': artistas}
+    return render(request, 'gestion/crud/artista_lista.html', contexto)
+
+
+def artista_crear(request):
+    # Crea un artista. En GET muestra el formulario vacío; en POST valida los
+    # datos y los archivos (foto y dossier llegan en request.FILES), guarda y
+    # redirige a la lista con un mensaje. Si hay errores, vuelve a mostrar el
+    # formulario con los errores de validación.
+    if request.method == 'POST':
+        formulario = ArtistaForm(request.POST, request.FILES)
+        if formulario.is_valid():
+            artista = formulario.save()
+            messages.success(request, f'Artista "{artista.nombre_artistico}" creado correctamente.')
+            return redirect('artista_listar')
+    else:
+        formulario = ArtistaForm()
+    contexto = {
+        'formulario': formulario,
+        'titulo': 'Nuevo artista',
+        'volver': 'artista_listar',
+    }
+    return render(request, 'gestion/crud/form.html', contexto)
+
+
+def artista_editar(request, id):
+    # Edita un artista existente (id entero recibido por la URL). El
+    # formulario se rellena con sus datos (instance). Si el artista no existe,
+    # devuelve un error 404.
+    #
+    # SQL equivalente: SELECT * FROM gestion_artista WHERE id = <id>;
+    artista = get_object_or_404(Artista, id=id)
+    if request.method == 'POST':
+        formulario = ArtistaForm(request.POST, request.FILES, instance=artista)
+        if formulario.is_valid():
+            formulario.save()
+            messages.success(request, f'Artista "{artista.nombre_artistico}" actualizado correctamente.')
+            return redirect('artista_listar')
+    else:
+        formulario = ArtistaForm(instance=artista)
+    contexto = {
+        'formulario': formulario,
+        'titulo': f'Editar artista: {artista.nombre_artistico}',
+        'volver': 'artista_listar',
+    }
+    return render(request, 'gestion/crud/form.html', contexto)
+
+
+def artista_eliminar(request, id):
+    # Elimina un artista (id entero recibido por la URL). En GET pide
+    # confirmación y avisa de lo que se borrará en cascada (sus actuaciones y
+    # su perfil); en POST lo elimina y redirige a la lista. Si el artista no
+    # existe, devuelve un error 404.
+    #
+    # SQL equivalente:
+    #   SELECT * FROM gestion_artista WHERE id = <id>;
+    #   DELETE FROM gestion_artista WHERE id = <id>;
+    artista = get_object_or_404(Artista, id=id)
+    if request.method == 'POST':
+        nombre = artista.nombre_artistico
+        artista.delete()
+        messages.success(request, f'Artista "{nombre}" eliminado correctamente.')
+        return redirect('artista_listar')
+    aviso = (
+        f'Se eliminarán también sus {artista.actuacion_set.count()} actuación(es)'
+        f'{" y su perfil" if hasattr(artista, "perfil") else ""}.'
+    )
+    contexto = {
+        'objeto': artista,
+        'tipo': 'el artista',
+        'aviso': aviso,
+        'volver': 'artista_listar',
     }
     return render(request, 'gestion/crud/confirmar_eliminar.html', contexto)
