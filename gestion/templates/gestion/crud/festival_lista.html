@@ -1,0 +1,21 @@
+{% extends 'gestion/base.html' %}
+
+{% block titulo %}Gestión de festivales{% endblock %}
+
+{% block cabecera %}
+<h1>Gestión de festivales</h1>
+{% endblock %}
+
+{% block contenido %}
+<p><a class="boton" href="{% url 'festival_crear' %}">+ Nuevo festival</a></p>
+
+{% include 'gestion/includes/buscador.html' %}
+
+<p><strong>{{ festivales|length }}</strong> festival{{ festivales|length|pluralize:"es" }} encontrado{{ festivales|length|pluralize }}</p>
+
+{% for festival in festivales %}
+{% include 'gestion/includes/fila_festival.html' %}
+{% empty %}
+<div class="tarjeta"><p>No hay ningún festival que cumpla esos criterios.</p></div>
+{% endfor %}
+{% endblock %}

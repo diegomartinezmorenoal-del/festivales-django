@@ -1,0 +1,21 @@
+{% extends 'gestion/base.html' %}
+
+{% block titulo %}Eliminar{% endblock %}
+
+{% block cabecera %}
+<h1>Eliminar</h1>
+{% endblock %}
+
+{% block contenido %}
+<form method="post" class="formulario">
+    {% csrf_token %}
+    <h2>¿Seguro que quieres eliminar {{ tipo }} "{{ objeto }}"?</h2>
+    {% if aviso %}<p><strong>Atención:</strong> {{ aviso }}</p>{% endif %}
+    <p>Esta acción no se puede deshacer.</p>
+
+    <div class="acciones">
+        <button type="submit" class="boton boton-peligro">Sí, eliminar</button>
+        <a class="boton boton-secundario" href="{% url volver %}">Cancelar</a>
+    </div>
+</form>
+{% endblock %}
