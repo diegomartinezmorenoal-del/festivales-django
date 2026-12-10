@@ -17,4 +17,9 @@ urlpatterns = [
     path('crud/festivales/nuevo/', views.festival_crear, name='festival_crear'),
     path('crud/festivales/<int:id>/editar/', views.festival_editar, name='festival_editar'),
     path('crud/festivales/<int:id>/eliminar/', views.festival_eliminar, name='festival_eliminar'),
+        # CRUD de artistas
+    path('crud/artistas/', views.artista_listar, name='artista_listar'),
+    path('crud/artistas/nuevo/', views.artista_crear, name='artista_crear'),
+    path('crud/artistas/<int:id>/editar/', views.artista_editar, name='artista_editar'),
+    path('crud/artistas/<int:id>/eliminar/', views.artista_eliminar, name='artista_eliminar'),
 ]
