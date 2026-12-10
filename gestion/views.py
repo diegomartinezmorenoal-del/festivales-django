@@ -1,7 +1,9 @@
+from django.contrib import messages
 from django.http import Http404
 from django.db.models import Prefetch, Q, Count, Sum, Avg, Max, Min
-from django.shortcuts import render, get_object_or_404
+from django.shortcuts import render, redirect, get_object_or_404
 from .models import Festival, Actuacion, Entrada, Artista, Asistente
+from .forms import FestivalForm, FestivalBuscarForm
 def index(request):
     # Vista principal
     return render(request, 'gestion/index.html')
@@ -443,3 +445,120 @@ def error_500(request):
 from django.core.exceptions import PermissionDenied, SuspiciousOperation
 
 
+
+
+# ===================== CRUD DE FESTIVALES =====================
+
+def festival_listar(request):
+    # Lista los festivales con búsqueda avanzada por tres campos: nombre
+    # (contiene), fecha de inicio (desde) y estado (activo o no). Los filtros
+    # se combinan con AND y solo se aplican los que se rellenan. Muestra el
+    # recinto (OneToOne) y los patrocinadores (ManyToMany).
+    #
+    # SQL equivalente (2 consultas):
+    #   -- 1) Festivales filtrados con su recinto
+    #   SELECT f.*, r.*
+    #   FROM gestion_festival f
+    #   INNER JOIN gestion_recinto r ON f.recinto_id = r.id
+    #   WHERE f.nombre LIKE '%<nombre>%'
+    #     AND f.fecha_inicio >= '<fecha_desde>'
+    #     AND f.activo = <1 o 0>
+    #   ORDER BY f.fecha_inicio DESC;
+    #
+    #   -- 2) Patrocinadores de esos festivales (prefetch_related)
+    #   SELECT fp.festival_id, p.*
+    #   FROM gestion_patrocinador p
+    #   INNER JOIN gestion_festival_patrocinadores fp ON p.id = fp.patrocinador_id
+    #   WHERE fp.festival_id IN (<ids de los festivales>);
+    formulario = FestivalBuscarForm(request.GET or None)
+    festivales = (
+        Festival.objects
+        .select_related('recinto')
+        .prefetch_related('patrocinadores')
+        .order_by('-fecha_inicio')
+    )
+    if formulario.is_valid():
+        nombre = formulario.cleaned_data['nombre']
+        fecha_desde = formulario.cleaned_data['fecha_desde']
+        estado = formulario.cleaned_data['estado']
+        if nombre:
+            festivales = festivales.filter(nombre__icontains=nombre)
+        if fecha_desde:
+            festivales = festivales.filter(fecha_inicio__gte=fecha_desde)
+        if estado:
+            festivales = festivales.filter(activo=(estado == 'si'))
+    contexto = {'formulario': formulario, 'festivales': festivales}
+    return render(request, 'gestion/crud/festival_lista.html', contexto)
+
+
+def festival_crear(request):
+    # Crea un festival. En GET muestra el formulario vacío; en POST valida los
+    # datos (y el cartel, que llega en request.FILES), guarda y redirige a la
+    # lista con un mensaje. Si hay errores, vuelve a mostrar el formulario con
+    # los errores de validación.
+    if request.method == 'POST':
+        formulario = FestivalForm(request.POST, request.FILES)
+        if formulario.is_valid():
+            festival = formulario.save()
+            messages.success(request, f'Festival "{festival.nombre}" creado correctamente.')
+            return redirect('festival_listar')
+    else:
+        formulario = FestivalForm()
+    contexto = {
+        'formulario': formulario,
+        'titulo': 'Nuevo festival',
+        'volver': 'festival_listar',
+    }
+    return render(request, 'gestion/crud/form.html', contexto)
+
+
+def festival_editar(request, id):
+    # Edita un festival existente (id entero recibido por la URL). Funciona
+    # igual que crear, pero el formulario se rellena con los datos del
+    # festival (instance). Si el festival no existe, devuelve un error 404.
+    #
+    # SQL equivalente: SELECT * FROM gestion_festival WHERE id = <id>;
+    festival = get_object_or_404(Festival, id=id)
+    if request.method == 'POST':
+        formulario = FestivalForm(request.POST, request.FILES, instance=festival)
+        if formulario.is_valid():
+            formulario.save()
+            messages.success(request, f'Festival "{festival.nombre}" actualizado correctamente.')
+            return redirect('festival_listar')
+    else:
+        formulario = FestivalForm(instance=festival)
+    contexto = {
+        'formulario': formulario,
+        'titulo': f'Editar festival: {festival.nombre}',
+        'volver': 'festival_listar',
+    }
+    return render(request, 'gestion/crud/form.html', contexto)
+
+
+def festival_eliminar(request, id):
+    # Elimina un festival (id entero recibido por la URL). En GET pide
+    # confirmación y avisa de lo que se borrará en cascada (escenarios,
+    # actuaciones y entradas del festival); en POST lo elimina y redirige a la
+    # lista. Si el festival no existe, devuelve un error 404.
+    #
+    # SQL equivalente:
+    #   SELECT * FROM gestion_festival WHERE id = <id>;
+    #   DELETE FROM gestion_festival WHERE id = <id>;
+    festival = get_object_or_404(Festival, id=id)
+    if request.method == 'POST':
+        nombre = festival.nombre
+        festival.delete()
+        messages.success(request, f'Festival "{nombre}" eliminado correctamente.')
+        return redirect('festival_listar')
+    aviso = (
+        f'Se eliminarán también sus {festival.escenarios.count()} escenario(s), '
+        f'{festival.actuacion_set.count()} actuación(es) y '
+        f'{festival.entradas.count()} entrada(s).'
+    )
+    contexto = {
+        'objeto': festival,
+        'tipo': 'el festival',
+        'aviso': aviso,
+        'volver': 'festival_listar',
+    }
+    return render(request, 'gestion/crud/confirmar_eliminar.html', contexto)

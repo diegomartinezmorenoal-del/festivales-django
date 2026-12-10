@@ -1,0 +1,20 @@
+{# Recibe: festival #}
+<div class="tarjeta">
+    <h2>{{ festival.nombre }}</h2>
+    {% if festival.cartel %}
+    <p><img class="miniatura" src="{{ festival.cartel.url }}" alt="Cartel de {{ festival.nombre }}"></p>
+    {% endif %}
+    <p>
+        <strong>Fechas:</strong> {{ festival.fecha_inicio|date:"d/m/Y" }} - {{ festival.fecha_fin|date:"d/m/Y" }}<br>
+        <strong>Aforo:</strong> {{ festival.aforo }}<br>
+        <strong>Activo:</strong> {{ festival.activo|yesno:"Sí,No" }}<br>
+        <strong>Recinto:</strong> {{ festival.recinto.nombre }} ({{ festival.recinto.direccion }})<br>
+        <strong>Patrocinadores:</strong>
+        {% for patrocinador in festival.patrocinadores.all %}{{ patrocinador.nombre }}{% if not forloop.last %}, {% endif %}{% empty %}Sin patrocinadores{% endfor %}
+    </p>
+    <div class="acciones">
+        <a class="boton boton-secundario" href="{% url 'detalle_festival' festival.id %}">Ver</a>
+        <a class="boton" href="{% url 'festival_editar' festival.id %}">Editar</a>
+        <a class="boton boton-peligro" href="{% url 'festival_eliminar' festival.id %}">Eliminar</a>
+    </div>
+</div>
