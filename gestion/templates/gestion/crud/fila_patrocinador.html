@@ -1,0 +1,19 @@
+{# Recibe: patrocinador #}
+<div class="tarjeta">
+    <h2>{{ patrocinador.nombre }}</h2>
+    {% if patrocinador.logo %}
+    <p><img class="miniatura" src="{{ patrocinador.logo.url }}" alt="Logotipo de {{ patrocinador.nombre }}"></p>
+    {% endif %}
+    <p>
+        <strong>CIF:</strong> {{ patrocinador.cif }}<br>
+        <strong>Aportación:</strong> {{ patrocinador.aportacion|floatformat:2 }} €<br>
+        <strong>Sector:</strong> {{ patrocinador.sector|default:"No indicado" }}<br>
+        <strong>Web:</strong> {% if patrocinador.web %}{{ patrocinador.web|urlize }}{% else %}No indicada{% endif %}<br>
+        <strong>Festivales que patrocina:</strong>
+        {% for festival in patrocinador.festivales.all %}{{ festival.nombre }}{% if not forloop.last %}, {% endif %}{% empty %}Ninguno todavía{% endfor %}
+    </p>
+    <div class="acciones">
+        <a class="boton" href="{% url 'patrocinador_editar' patrocinador.id %}">Editar</a>
+        <a class="boton boton-peligro" href="{% url 'patrocinador_eliminar' patrocinador.id %}">Eliminar</a>
+    </div>
+</div>

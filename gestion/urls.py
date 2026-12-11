@@ -22,4 +22,9 @@ urlpatterns = [
     path('crud/artistas/nuevo/', views.artista_crear, name='artista_crear'),
     path('crud/artistas/<int:id>/editar/', views.artista_editar, name='artista_editar'),
     path('crud/artistas/<int:id>/eliminar/', views.artista_eliminar, name='artista_eliminar'),
+        # CRUD de patrocinadores
+    path('crud/patrocinadores/', views.patrocinador_listar, name='patrocinador_listar'),
+    path('crud/patrocinadores/nuevo/', views.patrocinador_crear, name='patrocinador_crear'),
+    path('crud/patrocinadores/<int:id>/editar/', views.patrocinador_editar, name='patrocinador_editar'),
+    path('crud/patrocinadores/<int:id>/eliminar/', views.patrocinador_eliminar, name='patrocinador_eliminar'),
 ]

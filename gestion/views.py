@@ -2,8 +2,12 @@ from django.contrib import messages
 from django.http import Http404
 from django.db.models import Prefetch, Q, Count, Sum, Avg, Max, Min
 from django.shortcuts import render, redirect, get_object_or_404
-from .models import Festival, Actuacion, Entrada, Artista, Asistente
-from .forms import FestivalForm, FestivalBuscarForm, ArtistaForm, ArtistaBuscarForm
+from .models import Festival, Actuacion, Entrada, Artista, Asistente, Patrocinador
+from .forms import (
+    FestivalForm, FestivalBuscarForm,
+    ArtistaForm, ArtistaBuscarForm,
+    PatrocinadorForm, PatrocinadorBuscarForm,
+)
 def index(request):
     # Vista principal
     return render(request, 'gestion/index.html')
@@ -674,5 +678,121 @@ def artista_eliminar(request, id):
         'tipo': 'el artista',
         'aviso': aviso,
         'volver': 'artista_listar',
+    }
+    return render(request, 'gestion/crud/confirmar_eliminar.html', contexto)
+
+
+
+# ===================== CRUD DE PATROCINADORES =====================
+
+def patrocinador_listar(request):
+    # Lista los patrocinadores con búsqueda avanzada por tres campos: nombre
+    # (contiene), sector (contiene) y aportación mínima. Los filtros se
+    # combinan con AND y solo se aplican los que se rellenan. Para cada
+    # patrocinador muestra los festivales que patrocina (ManyToMany).
+    #
+    # SQL equivalente (2 consultas):
+    #   -- 1) Patrocinadores filtrados
+    #   SELECT p.*
+    #   FROM gestion_patrocinador p
+    #   WHERE p.nombre LIKE '%<nombre>%'
+    #     AND p.sector LIKE '%<sector>%'
+    #     AND p.aportacion >= <aportacion_minima>
+    #   ORDER BY p.aportacion DESC, p.nombre ASC;
+    #
+    #   -- 2) Festivales de esos patrocinadores (prefetch_related)
+    #   SELECT fp.patrocinador_id, f.*
+    #   FROM gestion_festival f
+    #   INNER JOIN gestion_festival_patrocinadores fp ON f.id = fp.festival_id
+    #   WHERE fp.patrocinador_id IN (<ids de los patrocinadores>);
+    formulario = PatrocinadorBuscarForm(request.GET or None)
+    patrocinadores = (
+        Patrocinador.objects
+        .prefetch_related('festivales')
+        .order_by('-aportacion', 'nombre')
+    )
+    if formulario.is_valid():
+        nombre = formulario.cleaned_data['nombre']
+        sector = formulario.cleaned_data['sector']
+        minima = formulario.cleaned_data['aportacion_minima']
+        if nombre:
+            patrocinadores = patrocinadores.filter(nombre__icontains=nombre)
+        if sector:
+            patrocinadores = patrocinadores.filter(sector__icontains=sector)
+        if minima is not None:
+            patrocinadores = patrocinadores.filter(aportacion__gte=minima)
+    contexto = {'formulario': formulario, 'patrocinadores': patrocinadores}
+    return render(request, 'gestion/crud/patrocinador_lista.html', contexto)
+
+
+def patrocinador_crear(request):
+    # Crea un patrocinador. En GET muestra el formulario vacío; en POST valida
+    # los datos y el logotipo (que llega en request.FILES), guarda y redirige
+    # a la lista con un mensaje. Si hay errores, vuelve a mostrar el
+    # formulario con los errores de validación.
+    if request.method == 'POST':
+        formulario = PatrocinadorForm(request.POST, request.FILES)
+        if formulario.is_valid():
+            patrocinador = formulario.save()
+            messages.success(request, f'Patrocinador "{patrocinador.nombre}" creado correctamente.')
+            return redirect('patrocinador_listar')
+    else:
+        formulario = PatrocinadorForm()
+    contexto = {
+        'formulario': formulario,
+        'titulo': 'Nuevo patrocinador',
+        'volver': 'patrocinador_listar',
+    }
+    return render(request, 'gestion/crud/form.html', contexto)
+
+
+def patrocinador_editar(request, id):
+    # Edita un patrocinador existente (id entero recibido por la URL). El
+    # formulario se rellena con sus datos (instance). Si el patrocinador no
+    # existe, devuelve un error 404.
+    #
+    # SQL equivalente: SELECT * FROM gestion_patrocinador WHERE id = <id>;
+    patrocinador = get_object_or_404(Patrocinador, id=id)
+    if request.method == 'POST':
+        formulario = PatrocinadorForm(request.POST, request.FILES, instance=patrocinador)
+        if formulario.is_valid():
+            formulario.save()
+            messages.success(request, f'Patrocinador "{patrocinador.nombre}" actualizado correctamente.')
+            return redirect('patrocinador_listar')
+    else:
+        formulario = PatrocinadorForm(instance=patrocinador)
+    contexto = {
+        'formulario': formulario,
+        'titulo': f'Editar patrocinador: {patrocinador.nombre}',
+        'volver': 'patrocinador_listar',
+    }
+    return render(request, 'gestion/crud/form.html', contexto)
+
+
+def patrocinador_eliminar(request, id):
+    # Elimina un patrocinador (id entero recibido por la URL). En GET pide
+    # confirmación y avisa de que dejará de patrocinar sus festivales (los
+    # festivales no se borran); en POST lo elimina y redirige a la lista. Si
+    # el patrocinador no existe, devuelve un error 404.
+    #
+    # SQL equivalente:
+    #   SELECT * FROM gestion_patrocinador WHERE id = <id>;
+    #   DELETE FROM gestion_festival_patrocinadores WHERE patrocinador_id = <id>;
+    #   DELETE FROM gestion_patrocinador WHERE id = <id>;
+    patrocinador = get_object_or_404(Patrocinador, id=id)
+    if request.method == 'POST':
+        nombre = patrocinador.nombre
+        patrocinador.delete()
+        messages.success(request, f'Patrocinador "{nombre}" eliminado correctamente.')
+        return redirect('patrocinador_listar')
+    aviso = (
+        f'Dejará de patrocinar {patrocinador.festivales.count()} festival(es). '
+        'Los festivales no se eliminan.'
+    )
+    contexto = {
+        'objeto': patrocinador,
+        'tipo': 'el patrocinador',
+        'aviso': aviso,
+        'volver': 'patrocinador_listar',
     }
     return render(request, 'gestion/crud/confirmar_eliminar.html', contexto)

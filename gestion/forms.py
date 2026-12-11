@@ -1,8 +1,10 @@
+import re
 from datetime import date
+from decimal import Decimal
 
 from django import forms
 
-from .models import Festival, Recinto, Artista
+from .models import Festival, Recinto, Artista, Patrocinador
 class FestivalForm(forms.ModelForm):
     # Formulario para crear y editar un festival. Los widgets se indican en
     # la clase Meta y las validaciones en los métodos clean_...() y clean().
@@ -213,4 +215,97 @@ class ArtistaBuscarForm(forms.Form):
         minima = self.cleaned_data['popularidad_minima']
         if minima is not None and not 0 <= minima <= 100:
             raise forms.ValidationError('La popularidad mínima debe estar entre 0 y 100.')
+        return minima
+    
+    
+
+class PatrocinadorForm(forms.ModelForm):
+    # Formulario para crear y editar un patrocinador. Lleva el logotipo, que
+    # es una imagen.
+
+    class Meta:
+        model = Patrocinador
+        fields = ['nombre', 'cif', 'aportacion', 'sector', 'web', 'logo']
+        widgets = {
+            'nombre': forms.TextInput(attrs={'placeholder': 'Nombre de la empresa'}),
+            'cif': forms.TextInput(attrs={'placeholder': 'A12345678', 'maxlength': 9}),
+            'aportacion': forms.NumberInput(attrs={'min': 0, 'step': '0.01'}),
+            'sector': forms.TextInput(attrs={'placeholder': 'Ej.: Bebidas'}),
+            'web': forms.URLInput(attrs={'placeholder': 'https://www.ejemplo.com'}),
+            'logo': forms.ClearableFileInput(attrs={'accept': 'image/*'}),
+        }
+
+    def clean_nombre(self):
+        # Validación 1: el nombre necesita al menos 2 caracteres.
+        nombre = self.cleaned_data['nombre'].strip()
+        if len(nombre) < 2:
+            raise forms.ValidationError('El nombre debe tener al menos 2 caracteres.')
+        return nombre
+
+    def clean_cif(self):
+        # Validación 2: el CIF se pasa a mayúsculas, debe tener el formato
+        # letra + 7 números + un número o letra de control, y no puede estar
+        # repetido en otro patrocinador.
+        cif = self.cleaned_data['cif'].strip().upper()
+        if not re.fullmatch(r'[A-Z][0-9]{7}[0-9A-J]', cif):
+            raise forms.ValidationError(
+                'El CIF debe tener una letra, 7 números y un número o letra final (ej.: A1234567B).'
+            )
+        repetidos = Patrocinador.objects.filter(cif__iexact=cif)
+        if self.instance.pk:
+            repetidos = repetidos.exclude(pk=self.instance.pk)
+        if repetidos.exists():
+            raise forms.ValidationError('Ya existe un patrocinador con ese CIF.')
+        return cif
+
+    def clean_aportacion(self):
+        # Validación 3: la aportación debe ser mayor que 0 y no superar
+        # 1.000.000 de euros.
+        aportacion = self.cleaned_data['aportacion']
+        if aportacion <= 0:
+            raise forms.ValidationError('La aportación debe ser mayor que 0.')
+        if aportacion > Decimal('1000000'):
+            raise forms.ValidationError('La aportación no puede superar 1.000.000 de euros.')
+        return aportacion
+
+    def clean_sector(self):
+        # Validación 4: el sector es opcional, pero si se escribe necesita al
+        # menos 3 caracteres.
+        sector = self.cleaned_data['sector'].strip()
+        if sector and len(sector) < 3:
+            raise forms.ValidationError('El sector debe tener al menos 3 caracteres.')
+        return sector
+
+
+class PatrocinadorBuscarForm(forms.Form):
+    # Formulario de búsqueda avanzada de patrocinadores (3 campos).
+    nombre = forms.CharField(
+        label='Nombre contiene',
+        required=False,
+        widget=forms.TextInput(attrs={'placeholder': 'Parte del nombre'}),
+    )
+    sector = forms.CharField(
+        label='Sector contiene',
+        required=False,
+        widget=forms.TextInput(attrs={'placeholder': 'Parte del sector'}),
+    )
+    aportacion_minima = forms.DecimalField(
+        label='Aportación mínima (€)',
+        required=False,
+        decimal_places=2,
+        widget=forms.NumberInput(attrs={'min': 0, 'step': '0.01', 'placeholder': 'Ej.: 5000'}),
+    )
+
+    def clean_nombre(self):
+        # Validación 1: si se escribe algo, debe tener al menos 2 caracteres.
+        nombre = self.cleaned_data['nombre'].strip()
+        if nombre and len(nombre) < 2:
+            raise forms.ValidationError('Escribe al menos 2 caracteres para buscar por nombre.')
+        return nombre
+
+    def clean_aportacion_minima(self):
+        # Validación 2: la aportación mínima no puede ser negativa.
+        minima = self.cleaned_data['aportacion_minima']
+        if minima is not None and minima < 0:
+            raise forms.ValidationError('La aportación mínima no puede ser negativa.')
         return minima
