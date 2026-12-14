@@ -4,7 +4,7 @@ from decimal import Decimal
 
 from django import forms
 
-from .models import Festival, Recinto, Artista, Patrocinador
+from .models import Festival, Recinto, Artista, Patrocinador, Asistente
 class FestivalForm(forms.ModelForm):
     # Formulario para crear y editar un festival. Los widgets se indican en
     # la clase Meta y las validaciones en los métodos clean_...() y clean().
@@ -309,3 +309,107 @@ class PatrocinadorBuscarForm(forms.Form):
         if minima is not None and minima < 0:
             raise forms.ValidationError('La aportación mínima no puede ser negativa.')
         return minima
+    
+
+class AsistenteForm(forms.ModelForm):
+    # Formulario para crear y editar un asistente. La fecha de nacimiento se
+    # elige con tres desplegables (día, mes y año). No incluye los artistas
+    # favoritos ni el carnet.
+    EDAD_MINIMA = 16
+    SOLO_LETRAS = r"[A-Za-zÁÉÍÓÚÜÑáéíóúüñ' -]+"
+
+    class Meta:
+        model = Asistente
+        fields = ['nombre', 'apellidos', 'email', 'fecha_nacimiento', 'telefono']
+        widgets = {
+            'nombre': forms.TextInput(attrs={'placeholder': 'Nombre'}),
+            'apellidos': forms.TextInput(attrs={'placeholder': 'Apellidos'}),
+            'email': forms.EmailInput(attrs={'placeholder': 'nombre@ejemplo.com'}),
+            'fecha_nacimiento': forms.SelectDateWidget(
+                years=range(date.today().year, date.today().year - 101, -1),
+                empty_label=('Año', 'Mes', 'Día'),
+            ),
+            'telefono': forms.TextInput(attrs={'placeholder': '600123456'}),
+        }
+
+    def _validar_nombre_propio(self, valor, minimo, campo):
+        # Comprobación común para nombre y apellidos: longitud mínima y solo
+        # letras, espacios, guiones y apóstrofos.
+        valor = valor.strip()
+        if len(valor) < minimo:
+            raise forms.ValidationError(f'El {campo} debe tener al menos {minimo} caracteres.')
+        if not re.fullmatch(self.SOLO_LETRAS, valor):
+            raise forms.ValidationError(f'El {campo} solo puede contener letras, espacios y guiones.')
+        return valor
+
+    def clean_nombre(self):
+        # Validación 1: al menos 2 caracteres y solo letras.
+        return self._validar_nombre_propio(self.cleaned_data['nombre'], 2, 'nombre')
+
+    def clean_apellidos(self):
+        # Validación 2: al menos 2 caracteres y solo letras.
+        return self._validar_nombre_propio(self.cleaned_data['apellidos'], 2, 'apellido')
+
+    def clean_email(self):
+        # Validación 3: el email se guarda en minúsculas y no puede estar ya
+        # registrado por otro asistente.
+        email = self.cleaned_data['email'].strip().lower()
+        repetidos = Asistente.objects.filter(email__iexact=email)
+        if self.instance.pk:
+            repetidos = repetidos.exclude(pk=self.instance.pk)
+        if repetidos.exists():
+            raise forms.ValidationError('Ya hay un asistente registrado con ese email.')
+        return email
+
+    def clean_fecha_nacimiento(self):
+        # Validación 4: la fecha no puede ser futura y el asistente debe tener
+        # al menos 16 años.
+        nacimiento = self.cleaned_data['fecha_nacimiento']
+        hoy = date.today()
+        if nacimiento > hoy:
+            raise forms.ValidationError('La fecha de nacimiento no puede ser futura.')
+        edad = hoy.year - nacimiento.year - ((hoy.month, hoy.day) < (nacimiento.month, nacimiento.day))
+        if edad < self.EDAD_MINIMA:
+            raise forms.ValidationError(f'El asistente debe tener al menos {self.EDAD_MINIMA} años.')
+        return nacimiento
+
+    def clean_telefono(self):
+        # Validación 5: el teléfono es opcional; si se escribe, se quitan los
+        # espacios y debe tener de 9 a 14 números, con un + opcional delante.
+        telefono = self.cleaned_data['telefono'].replace(' ', '')
+        if telefono and not re.fullmatch(r'\+?[0-9]{9,14}', telefono):
+            raise forms.ValidationError('El teléfono debe tener entre 9 y 14 números (puede empezar por +).')
+        return telefono
+
+
+class AsistenteBuscarForm(forms.Form):
+    # Formulario de búsqueda avanzada de asistentes (3 campos).
+    nombre = forms.CharField(
+        label='Nombre o apellidos contienen',
+        required=False,
+        widget=forms.TextInput(attrs={'placeholder': 'Parte del nombre o apellidos'}),
+    )
+    email = forms.CharField(
+        label='Email contiene',
+        required=False,
+        widget=forms.TextInput(attrs={'placeholder': 'Parte del email'}),
+    )
+    nacido_despues = forms.DateField(
+        label='Nacidos después del',
+        required=False,
+        widget=forms.DateInput(attrs={'type': 'date'}, format='%Y-%m-%d'),
+    )
+
+    def clean_nombre(self):
+        # Validación 1: si se escribe algo, debe tener al menos 2 caracteres.
+        nombre = self.cleaned_data['nombre'].strip()
+        if nombre and len(nombre) < 2:
+            raise forms.ValidationError('Escribe al menos 2 caracteres para buscar por nombre.')
+        return nombre
+
+    def clean_nacido_despues(self):
+        # Validación 2: la fecha debe estar entre 1900 y hoy.
+        fecha = self.cleaned_data['nacido_despues']
+        if fecha and not date(1900, 1, 1) <= fecha <= date.today():
+            raise forms.ValidationError('Introduce una fecha entre 1900 y hoy.')
+        return fecha
