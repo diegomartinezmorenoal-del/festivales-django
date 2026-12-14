@@ -7,6 +7,7 @@ from .forms import (
     FestivalForm, FestivalBuscarForm,
     ArtistaForm, ArtistaBuscarForm,
     PatrocinadorForm, PatrocinadorBuscarForm,
+    AsistenteForm, AsistenteBuscarForm,
 )
 def index(request):
     # Vista principal
@@ -794,5 +795,131 @@ def patrocinador_eliminar(request, id):
         'tipo': 'el patrocinador',
         'aviso': aviso,
         'volver': 'patrocinador_listar',
+    }
+    return render(request, 'gestion/crud/confirmar_eliminar.html', contexto)
+
+
+# ===================== CRUD DE ASISTENTES =====================
+
+def asistente_listar(request):
+    # Lista los asistentes con búsqueda avanzada por tres campos: nombre o
+    # apellidos (contienen, con OR), email (contiene) y fecha de nacimiento
+    # (nacidos después de). Los tres filtros se combinan con AND y solo se
+    # aplican los que se rellenan. Muestra el carnet (OneToOne), el número de
+    # entradas (relación reversa con Count) y los artistas favoritos
+    # (ManyToMany).
+    #
+    # SQL equivalente (2 consultas):
+    #   -- 1) Asistentes filtrados con su carnet y su número de entradas
+    #   SELECT asi.*, ca.*, COUNT(en.id) AS num_entradas
+    #   FROM gestion_asistente asi
+    #   LEFT JOIN gestion_carnetasistente ca ON ca.asistente_id = asi.id
+    #   LEFT JOIN gestion_entrada en ON en.asistente_id = asi.id
+    #   WHERE (asi.nombre LIKE '%<nombre>%' OR asi.apellidos LIKE '%<nombre>%')
+    #     AND asi.email LIKE '%<email>%'
+    #     AND asi.fecha_nacimiento > '<nacido_despues>'
+    #   GROUP BY asi.id, ca.id
+    #   ORDER BY asi.apellidos ASC, asi.nombre ASC;
+    #
+    #   -- 2) Artistas favoritos de esos asistentes (prefetch_related)
+    #   SELECT fav.asistente_id, ar.*
+    #   FROM gestion_artista ar
+    #   INNER JOIN gestion_asistente_artistas_favoritos fav ON ar.id = fav.artista_id
+    #   WHERE fav.asistente_id IN (<ids de los asistentes>);
+    formulario = AsistenteBuscarForm(request.GET or None)
+    asistentes = (
+        Asistente.objects
+        .select_related('carnet')
+        .prefetch_related('artistas_favoritos')
+        .annotate(num_entradas=Count('entradas'))
+        .order_by('apellidos', 'nombre')
+    )
+    if formulario.is_valid():
+        nombre = formulario.cleaned_data['nombre']
+        email = formulario.cleaned_data['email'].strip()
+        nacido_despues = formulario.cleaned_data['nacido_despues']
+        if nombre:
+            asistentes = asistentes.filter(
+                Q(nombre__icontains=nombre) | Q(apellidos__icontains=nombre)
+            )
+        if email:
+            asistentes = asistentes.filter(email__icontains=email)
+        if nacido_despues:
+            asistentes = asistentes.filter(fecha_nacimiento__gt=nacido_despues)
+    contexto = {'formulario': formulario, 'asistentes': asistentes}
+    return render(request, 'gestion/crud/asistente_lista.html', contexto)
+
+
+def asistente_crear(request):
+    # Crea un asistente. En GET muestra el formulario vacío; en POST valida
+    # los datos, guarda y redirige a la lista con un mensaje. Si hay errores,
+    # vuelve a mostrar el formulario con los errores de validación.
+    if request.method == 'POST':
+        formulario = AsistenteForm(request.POST)
+        if formulario.is_valid():
+            asistente = formulario.save()
+            messages.success(
+                request, f'Asistente "{asistente.nombre} {asistente.apellidos}" creado correctamente.'
+            )
+            return redirect('asistente_listar')
+    else:
+        formulario = AsistenteForm()
+    contexto = {
+        'formulario': formulario,
+        'titulo': 'Nuevo asistente',
+        'volver': 'asistente_listar',
+    }
+    return render(request, 'gestion/crud/form.html', contexto)
+
+
+def asistente_editar(request, id):
+    # Edita un asistente existente (id entero recibido por la URL). El
+    # formulario se rellena con sus datos (instance). Si el asistente no
+    # existe, devuelve un error 404.
+    #
+    # SQL equivalente: SELECT * FROM gestion_asistente WHERE id = <id>;
+    asistente = get_object_or_404(Asistente, id=id)
+    if request.method == 'POST':
+        formulario = AsistenteForm(request.POST, instance=asistente)
+        if formulario.is_valid():
+            formulario.save()
+            messages.success(
+                request, f'Asistente "{asistente.nombre} {asistente.apellidos}" actualizado correctamente.'
+            )
+            return redirect('asistente_listar')
+    else:
+        formulario = AsistenteForm(instance=asistente)
+    contexto = {
+        'formulario': formulario,
+        'titulo': f'Editar asistente: {asistente.nombre} {asistente.apellidos}',
+        'volver': 'asistente_listar',
+    }
+    return render(request, 'gestion/crud/form.html', contexto)
+
+
+def asistente_eliminar(request, id):
+    # Elimina un asistente (id entero recibido por la URL). En GET pide
+    # confirmación y avisa de lo que se borrará en cascada (su carnet y sus
+    # entradas); en POST lo elimina y redirige a la lista. Si el asistente no
+    # existe, devuelve un error 404.
+    #
+    # SQL equivalente:
+    #   SELECT * FROM gestion_asistente WHERE id = <id>;
+    #   DELETE FROM gestion_asistente WHERE id = <id>;
+    asistente = get_object_or_404(Asistente, id=id)
+    if request.method == 'POST':
+        nombre = f'{asistente.nombre} {asistente.apellidos}'
+        asistente.delete()
+        messages.success(request, f'Asistente "{nombre}" eliminado correctamente.')
+        return redirect('asistente_listar')
+    aviso = (
+        f'Se eliminarán también sus {asistente.entradas.count()} entrada(s)'
+        f'{" y su carnet" if hasattr(asistente, "carnet") else ""}.'
+    )
+    contexto = {
+        'objeto': asistente,
+        'tipo': 'al asistente',
+        'aviso': aviso,
+        'volver': 'asistente_listar',
     }
     return render(request, 'gestion/crud/confirmar_eliminar.html', contexto)

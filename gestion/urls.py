@@ -27,4 +27,10 @@ urlpatterns = [
     path('crud/patrocinadores/nuevo/', views.patrocinador_crear, name='patrocinador_crear'),
     path('crud/patrocinadores/<int:id>/editar/', views.patrocinador_editar, name='patrocinador_editar'),
     path('crud/patrocinadores/<int:id>/eliminar/', views.patrocinador_eliminar, name='patrocinador_eliminar'),
+
+        # CRUD de asistentes
+    path('crud/asistentes/', views.asistente_listar, name='asistente_listar'),
+    path('crud/asistentes/nuevo/', views.asistente_crear, name='asistente_crear'),
+    path('crud/asistentes/<int:id>/editar/', views.asistente_editar, name='asistente_editar'),
+    path('crud/asistentes/<int:id>/eliminar/', views.asistente_eliminar, name='asistente_eliminar'),
 ]
