@@ -1,0 +1,15 @@
+{# Recibe: escenario (con num_actuaciones calculado en la vista) #}
+<div class="tarjeta">
+    <h2>{{ escenario.nombre }}</h2>
+    <p>
+        <strong>Tipo:</strong> {{ escenario.get_tipo_display }}<br>
+        <strong>Capacidad:</strong> {{ escenario.capacidad }}<br>
+        <strong>Techado:</strong> {{ escenario.techado|yesno:"Sí,No" }}<br>
+        <strong>Festival:</strong> <a href="{% url 'detalle_festival' escenario.festival.id %}">{{ escenario.festival.nombre }}</a><br>
+        <strong>Actuaciones:</strong> {{ escenario.num_actuaciones }}
+    </p>
+    <div class="acciones">
+        <a class="boton" href="{% url 'escenario_editar' escenario.id %}">Editar</a>
+        <a class="boton boton-peligro" href="{% url 'escenario_eliminar' escenario.id %}">Eliminar</a>
+    </div>
+</div>

@@ -33,4 +33,9 @@ urlpatterns = [
     path('crud/asistentes/nuevo/', views.asistente_crear, name='asistente_crear'),
     path('crud/asistentes/<int:id>/editar/', views.asistente_editar, name='asistente_editar'),
     path('crud/asistentes/<int:id>/eliminar/', views.asistente_eliminar, name='asistente_eliminar'),
+        # CRUD de escenarios
+    path('crud/escenarios/', views.escenario_listar, name='escenario_listar'),
+    path('crud/escenarios/nuevo/', views.escenario_crear, name='escenario_crear'),
+    path('crud/escenarios/<int:id>/editar/', views.escenario_editar, name='escenario_editar'),
+    path('crud/escenarios/<int:id>/eliminar/', views.escenario_eliminar, name='escenario_eliminar'),
 ]

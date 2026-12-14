@@ -4,7 +4,7 @@ from decimal import Decimal
 
 from django import forms
 
-from .models import Festival, Recinto, Artista, Patrocinador, Asistente
+from .models import Festival, Recinto, Artista, Patrocinador, Asistente, Escenario
 class FestivalForm(forms.ModelForm):
     # Formulario para crear y editar un festival. Los widgets se indican en
     # la clase Meta y las validaciones en los métodos clean_...() y clean().
@@ -413,3 +413,93 @@ class AsistenteBuscarForm(forms.Form):
         if fecha and not date(1900, 1, 1) <= fecha <= date.today():
             raise forms.ValidationError('Introduce una fecha entre 1900 y hoy.')
         return fecha
+    
+
+class EscenarioForm(forms.ModelForm):
+    # Formulario para crear y editar un escenario. Las reglas que dependen de
+    # otros escenarios del mismo festival se comprueban en clean().
+    MAX_ESCENARIOS = 6
+    MAX_PRINCIPALES = 2
+
+    class Meta:
+        model = Escenario
+        fields = ['nombre', 'tipo', 'capacidad', 'techado', 'festival']
+        widgets = {
+            'nombre': forms.TextInput(attrs={'placeholder': 'Ej.: Escenario Giralda'}),
+            'tipo': forms.Select(),
+            'capacidad': forms.NumberInput(attrs={'min': 50, 'step': 50}),
+            'techado': forms.CheckboxInput(),
+            'festival': forms.Select(),
+        }
+
+    def clean_nombre(self):
+        # Validación 1: el nombre necesita al menos 3 caracteres.
+        nombre = self.cleaned_data['nombre'].strip()
+        if len(nombre) < 3:
+            raise forms.ValidationError('El nombre debe tener al menos 3 caracteres.')
+        return nombre
+
+    def clean_capacidad(self):
+        # Validación 2: la capacidad debe estar entre 50 y 100.000 personas.
+        capacidad = self.cleaned_data['capacidad']
+        if not 50 <= capacidad <= 100000:
+            raise forms.ValidationError('La capacidad debe estar entre 50 y 100.000 personas.')
+        return capacidad
+
+    def clean(self):
+        # Validaciones 3, 4 y 5 (comparan con los otros escenarios del mismo
+        # festival, sin contar el propio escenario al editar):
+        #   - el nombre no puede repetirse dentro del festival,
+        #   - un festival no puede tener más de 6 escenarios,
+        #   - un festival no puede tener más de 2 escenarios principales.
+        datos = super().clean()
+        festival = datos.get('festival')
+        nombre = datos.get('nombre')
+        tipo = datos.get('tipo')
+        if not festival:
+            return datos
+        otros = Escenario.objects.filter(festival=festival)
+        if self.instance.pk:
+            otros = otros.exclude(pk=self.instance.pk)
+        if nombre and otros.filter(nombre__iexact=nombre).exists():
+            self.add_error('nombre', 'Ese festival ya tiene un escenario con ese nombre.')
+        if otros.count() >= self.MAX_ESCENARIOS:
+            self.add_error('festival', f'Un festival no puede tener más de {self.MAX_ESCENARIOS} escenarios.')
+        if tipo == 'principal' and otros.filter(tipo='principal').count() >= self.MAX_PRINCIPALES:
+            self.add_error('tipo', f'Un festival no puede tener más de {self.MAX_PRINCIPALES} escenarios principales.')
+        return datos
+
+
+class EscenarioBuscarForm(forms.Form):
+    # Formulario de búsqueda avanzada de escenarios (3 campos). Los tipos se
+    # eligen con una lista de selección múltiple.
+    nombre = forms.CharField(
+        label='Nombre contiene',
+        required=False,
+        widget=forms.TextInput(attrs={'placeholder': 'Parte del nombre'}),
+    )
+    tipos = forms.MultipleChoiceField(
+        label='Tipos (Ctrl + clic para elegir varios)',
+        required=False,
+        choices=Escenario.TIPOS,
+        widget=forms.SelectMultiple(attrs={'size': 3}),
+    )
+    capacidad_minima = forms.IntegerField(
+        label='Capacidad mínima',
+        required=False,
+        widget=forms.NumberInput(attrs={'min': 0, 'step': 100, 'placeholder': 'Ej.: 5000'}),
+    )
+
+    def clean_nombre(self):
+        # Validación 1: si se escribe algo, debe tener al menos 2 caracteres.
+        nombre = self.cleaned_data['nombre'].strip()
+        if nombre and len(nombre) < 2:
+            raise forms.ValidationError('Escribe al menos 2 caracteres para buscar por nombre.')
+        return nombre
+
+    def clean_capacidad_minima(self):
+        # Validación 2: la capacidad mínima no puede ser negativa.
+        minima = self.cleaned_data['capacidad_minima']
+        if minima is not None and minima < 0:
+            raise forms.ValidationError('La capacidad mínima no puede ser negativa.')
+        return minima
