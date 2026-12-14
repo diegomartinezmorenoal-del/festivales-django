@@ -9,6 +9,7 @@ from .forms import (
     PatrocinadorForm, PatrocinadorBuscarForm,
     AsistenteForm, AsistenteBuscarForm,
     EscenarioForm, EscenarioBuscarForm,
+    EntradaForm, EntradaBuscarForm,
 )
 def index(request):
     # Vista principal
@@ -1034,5 +1035,112 @@ def escenario_eliminar(request, id):
         'tipo': 'el escenario',
         'aviso': aviso,
         'volver': 'escenario_listar',
+    }
+    return render(request, 'gestion/crud/confirmar_eliminar.html', contexto)
+
+# ===================== CRUD DE ENTRADAS =====================
+
+def entrada_listar(request):
+    # Lista las entradas con búsqueda avanzada por tres campos: texto (código,
+    # nombre o apellidos del asistente, con OR), precio máximo y si está
+    # usada. Los filtros se combinan con AND y solo se aplican los que se
+    # rellenan. Muestra el asistente y el festival (ManyToOne).
+    #
+    # SQL equivalente (1 consulta):
+    #   SELECT en.*, asi.*, f.*
+    #   FROM gestion_entrada en
+    #   INNER JOIN gestion_asistente asi ON en.asistente_id = asi.id
+    #   INNER JOIN gestion_festival f ON en.festival_id = f.id
+    #   WHERE (en.codigo LIKE '%<texto>%' OR asi.nombre LIKE '%<texto>%'
+    #          OR asi.apellidos LIKE '%<texto>%')
+    #     AND en.precio <= <precio_maximo>
+    #     AND en.usada = <1 o 0>
+    #   ORDER BY en.fecha_compra DESC;
+    formulario = EntradaBuscarForm(request.GET or None)
+    entradas = (
+        Entrada.objects
+        .select_related('asistente', 'festival')
+        .order_by('-fecha_compra')
+    )
+    if formulario.is_valid():
+        texto = formulario.cleaned_data['texto']
+        maximo = formulario.cleaned_data['precio_maximo']
+        usada = formulario.cleaned_data['usada']
+        if texto:
+            entradas = entradas.filter(
+                Q(codigo__icontains=texto)
+                | Q(asistente__nombre__icontains=texto)
+                | Q(asistente__apellidos__icontains=texto)
+            )
+        if maximo is not None:
+            entradas = entradas.filter(precio__lte=maximo)
+        if usada is not None:
+            entradas = entradas.filter(usada=usada)
+    contexto = {'formulario': formulario, 'entradas': entradas}
+    return render(request, 'gestion/crud/entrada_lista.html', contexto)
+
+
+def entrada_crear(request):
+    # Crea una entrada. En GET muestra el formulario vacío; en POST valida los
+    # datos, guarda y redirige a la lista con un mensaje. Si hay errores,
+    # vuelve a mostrar el formulario con los errores de validación.
+    if request.method == 'POST':
+        formulario = EntradaForm(request.POST)
+        if formulario.is_valid():
+            entrada = formulario.save()
+            messages.success(request, f'Entrada "{entrada.codigo}" creada correctamente.')
+            return redirect('entrada_listar')
+    else:
+        formulario = EntradaForm()
+    contexto = {
+        'formulario': formulario,
+        'titulo': 'Nueva entrada',
+        'volver': 'entrada_listar',
+    }
+    return render(request, 'gestion/crud/form.html', contexto)
+
+
+def entrada_editar(request, id):
+    # Edita una entrada existente (id entero recibido por la URL). El
+    # formulario se rellena con sus datos (instance). Si la entrada no existe,
+    # devuelve un error 404.
+    #
+    # SQL equivalente: SELECT * FROM gestion_entrada WHERE id = <id>;
+    entrada = get_object_or_404(Entrada, id=id)
+    if request.method == 'POST':
+        formulario = EntradaForm(request.POST, instance=entrada)
+        if formulario.is_valid():
+            formulario.save()
+            messages.success(request, f'Entrada "{entrada.codigo}" actualizada correctamente.')
+            return redirect('entrada_listar')
+    else:
+        formulario = EntradaForm(instance=entrada)
+    contexto = {
+        'formulario': formulario,
+        'titulo': f'Editar entrada: {entrada.codigo}',
+        'volver': 'entrada_listar',
+    }
+    return render(request, 'gestion/crud/form.html', contexto)
+
+
+def entrada_eliminar(request, id):
+    # Elimina una entrada (id entero recibido por la URL). En GET pide
+    # confirmación; en POST la elimina y redirige a la lista. El asistente y
+    # el festival no se borran. Si la entrada no existe, devuelve un error 404.
+    #
+    # SQL equivalente:
+    #   SELECT * FROM gestion_entrada WHERE id = <id>;
+    #   DELETE FROM gestion_entrada WHERE id = <id>;
+    entrada = get_object_or_404(Entrada, id=id)
+    if request.method == 'POST':
+        codigo = entrada.codigo
+        entrada.delete()
+        messages.success(request, f'Entrada "{codigo}" eliminada correctamente.')
+        return redirect('entrada_listar')
+    contexto = {
+        'objeto': entrada,
+        'tipo': 'la entrada',
+        'aviso': 'El asistente y el festival no se eliminan.',
+        'volver': 'entrada_listar',
     }
     return render(request, 'gestion/crud/confirmar_eliminar.html', contexto)
