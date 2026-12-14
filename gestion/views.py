@@ -2,12 +2,13 @@ from django.contrib import messages
 from django.http import Http404
 from django.db.models import Prefetch, Q, Count, Sum, Avg, Max, Min
 from django.shortcuts import render, redirect, get_object_or_404
-from .models import Festival, Actuacion, Entrada, Artista, Asistente, Patrocinador
+from .models import Festival, Actuacion, Entrada, Artista, Asistente, Patrocinador, Escenario
 from .forms import (
     FestivalForm, FestivalBuscarForm,
     ArtistaForm, ArtistaBuscarForm,
     PatrocinadorForm, PatrocinadorBuscarForm,
     AsistenteForm, AsistenteBuscarForm,
+    EscenarioForm, EscenarioBuscarForm,
 )
 def index(request):
     # Vista principal
@@ -921,5 +922,117 @@ def asistente_eliminar(request, id):
         'tipo': 'al asistente',
         'aviso': aviso,
         'volver': 'asistente_listar',
+    }
+    return render(request, 'gestion/crud/confirmar_eliminar.html', contexto)
+
+
+# ===================== CRUD DE ESCENARIOS =====================
+
+def escenario_listar(request):
+    # Lista los escenarios con búsqueda avanzada por tres campos: nombre
+    # (contiene), tipos (uno o varios, con IN) y capacidad mínima. Los filtros
+    # se combinan con AND y solo se aplican los que se rellenan. Muestra el
+    # festival de cada escenario (ManyToOne) y cuántas actuaciones tiene
+    # (relación reversa con Count).
+    #
+    # SQL equivalente (1 consulta):
+    #   SELECT e.*, f.*, COUNT(ac.id) AS num_actuaciones
+    #   FROM gestion_escenario e
+    #   INNER JOIN gestion_festival f ON e.festival_id = f.id
+    #   LEFT JOIN gestion_actuacion ac ON ac.escenario_id = e.id
+    #   WHERE e.nombre LIKE '%<nombre>%'
+    #     AND e.tipo IN ('<tipo1>', '<tipo2>')
+    #     AND e.capacidad >= <capacidad_minima>
+    #   GROUP BY e.id, f.id
+    #   ORDER BY f.nombre ASC, e.nombre ASC;
+    formulario = EscenarioBuscarForm(request.GET or None)
+    escenarios = (
+        Escenario.objects
+        .select_related('festival')
+        .annotate(num_actuaciones=Count('actuaciones'))
+        .order_by('festival__nombre', 'nombre')
+    )
+    if formulario.is_valid():
+        nombre = formulario.cleaned_data['nombre']
+        tipos = formulario.cleaned_data['tipos']
+        minima = formulario.cleaned_data['capacidad_minima']
+        if nombre:
+            escenarios = escenarios.filter(nombre__icontains=nombre)
+        if tipos:
+            escenarios = escenarios.filter(tipo__in=tipos)
+        if minima is not None:
+            escenarios = escenarios.filter(capacidad__gte=minima)
+    contexto = {'formulario': formulario, 'escenarios': escenarios}
+    return render(request, 'gestion/crud/escenario_lista.html', contexto)
+
+
+def escenario_crear(request):
+    # Crea un escenario. En GET muestra el formulario vacío; en POST valida
+    # los datos, guarda y redirige a la lista con un mensaje. Si hay errores,
+    # vuelve a mostrar el formulario con los errores de validación.
+    if request.method == 'POST':
+        formulario = EscenarioForm(request.POST)
+        if formulario.is_valid():
+            escenario = formulario.save()
+            messages.success(request, f'Escenario "{escenario.nombre}" creado correctamente.')
+            return redirect('escenario_listar')
+    else:
+        formulario = EscenarioForm()
+    contexto = {
+        'formulario': formulario,
+        'titulo': 'Nuevo escenario',
+        'volver': 'escenario_listar',
+    }
+    return render(request, 'gestion/crud/form.html', contexto)
+
+
+def escenario_editar(request, id):
+    # Edita un escenario existente (id entero recibido por la URL). El
+    # formulario se rellena con sus datos (instance). Si el escenario no
+    # existe, devuelve un error 404.
+    #
+    # SQL equivalente: SELECT * FROM gestion_escenario WHERE id = <id>;
+    escenario = get_object_or_404(Escenario, id=id)
+    if request.method == 'POST':
+        formulario = EscenarioForm(request.POST, instance=escenario)
+        if formulario.is_valid():
+            formulario.save()
+            messages.success(request, f'Escenario "{escenario.nombre}" actualizado correctamente.')
+            return redirect('escenario_listar')
+    else:
+        formulario = EscenarioForm(instance=escenario)
+    contexto = {
+        'formulario': formulario,
+        'titulo': f'Editar escenario: {escenario.nombre}',
+        'volver': 'escenario_listar',
+    }
+    return render(request, 'gestion/crud/form.html', contexto)
+
+
+def escenario_eliminar(request, id):
+    # Elimina un escenario (id entero recibido por la URL). En GET pide
+    # confirmación y avisa de que sus actuaciones se quedarán sin escenario
+    # (no se borran); en POST lo elimina y redirige a la lista. Si el
+    # escenario no existe, devuelve un error 404.
+    #
+    # SQL equivalente:
+    #   SELECT * FROM gestion_escenario WHERE id = <id>;
+    #   UPDATE gestion_actuacion SET escenario_id = NULL WHERE escenario_id = <id>;
+    #   DELETE FROM gestion_escenario WHERE id = <id>;
+    escenario = get_object_or_404(Escenario, id=id)
+    if request.method == 'POST':
+        nombre = escenario.nombre
+        escenario.delete()
+        messages.success(request, f'Escenario "{nombre}" eliminado correctamente.')
+        return redirect('escenario_listar')
+    aviso = (
+        f'Sus {escenario.actuaciones.count()} actuación(es) se quedarán sin escenario. '
+        'Las actuaciones no se eliminan.'
+    )
+    contexto = {
+        'objeto': escenario,
+        'tipo': 'el escenario',
+        'aviso': aviso,
+        'volver': 'escenario_listar',
     }
     return render(request, 'gestion/crud/confirmar_eliminar.html', contexto)
