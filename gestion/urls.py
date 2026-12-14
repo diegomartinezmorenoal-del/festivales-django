@@ -38,4 +38,9 @@ urlpatterns = [
     path('crud/escenarios/nuevo/', views.escenario_crear, name='escenario_crear'),
     path('crud/escenarios/<int:id>/editar/', views.escenario_editar, name='escenario_editar'),
     path('crud/escenarios/<int:id>/eliminar/', views.escenario_eliminar, name='escenario_eliminar'),
+        # CRUD de entradas
+    path('crud/entradas/', views.entrada_listar, name='entrada_listar'),
+    path('crud/entradas/nuevo/', views.entrada_crear, name='entrada_crear'),
+    path('crud/entradas/<int:id>/editar/', views.entrada_editar, name='entrada_editar'),
+    path('crud/entradas/<int:id>/eliminar/', views.entrada_eliminar, name='entrada_eliminar'),
 ]

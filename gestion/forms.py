@@ -4,7 +4,7 @@ from decimal import Decimal
 
 from django import forms
 
-from .models import Festival, Recinto, Artista, Patrocinador, Asistente, Escenario
+from .models import Festival, Recinto, Artista, Patrocinador, Asistente, Escenario, Entrada
 class FestivalForm(forms.ModelForm):
     # Formulario para crear y editar un festival. Los widgets se indican en
     # la clase Meta y las validaciones en los métodos clean_...() y clean().
@@ -503,3 +503,129 @@ class EscenarioBuscarForm(forms.Form):
         if minima is not None and minima < 0:
             raise forms.ValidationError('La capacidad mínima no puede ser negativa.')
         return minima
+    
+
+class EntradaForm(forms.ModelForm):
+    # Formulario para crear y editar una entrada. La fecha de compra no se
+    # incluye porque el modelo la rellena sola (auto_now_add).
+    PRECIO_MAXIMO = Decimal('1000')
+    MAX_POR_ASISTENTE = 4
+
+    class Meta:
+        model = Entrada
+        fields = ['codigo', 'tipo', 'precio', 'usada', 'asistente', 'festival']
+        widgets = {
+            'codigo': forms.TextInput(attrs={'placeholder': 'ENT-12345678', 'maxlength': 20}),
+            'tipo': forms.Select(),
+            'precio': forms.NumberInput(attrs={'min': 0, 'step': '0.01'}),
+            'usada': forms.CheckboxInput(),
+            'asistente': forms.Select(),
+            'festival': forms.Select(),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # Desplegables ordenados alfabéticamente.
+        self.fields['asistente'].queryset = Asistente.objects.order_by('apellidos', 'nombre')
+        self.fields['festival'].queryset = Festival.objects.order_by('nombre')
+
+    def clean_codigo(self):
+        # Validación 1: el código se pasa a mayúsculas, debe tener el formato
+        # ENT- seguido de 4 a 8 números y no puede estar repetido.
+        codigo = self.cleaned_data['codigo'].strip().upper()
+        if not re.fullmatch(r'ENT-[0-9]{4,8}', codigo):
+            raise forms.ValidationError(
+                'El código debe ser ENT- seguido de 4 a 8 números (ej.: ENT-1234).'
+            )
+        repetidas = Entrada.objects.filter(codigo__iexact=codigo)
+        if self.instance.pk:
+            repetidas = repetidas.exclude(pk=self.instance.pk)
+        if repetidas.exists():
+            raise forms.ValidationError('Ya existe una entrada con ese código.')
+        return codigo
+
+    def clean_precio(self):
+        # Validación 2: el precio debe ser mayor que 0 y no superar 1.000 euros.
+        precio = self.cleaned_data['precio']
+        if precio <= 0:
+            raise forms.ValidationError('El precio debe ser mayor que 0.')
+        if precio > self.PRECIO_MAXIMO:
+            raise forms.ValidationError('El precio no puede superar 1.000 euros.')
+        return precio
+
+    def clean_festival(self):
+        # Validación 3: no se venden entradas de un festival inactivo. Solo se
+        # comprueba si el festival es nuevo o ha cambiado, para poder editar
+        # las entradas que ya existían.
+        festival = self.cleaned_data['festival']
+        if 'festival' in self.changed_data and not festival.activo:
+            raise forms.ValidationError('No se pueden vender entradas de un festival inactivo.')
+        return festival
+
+    def clean(self):
+        # Validaciones 4 y 5 (entre varios campos):
+        #   - no se puede marcar como usada si el festival no ha empezado,
+        #   - un asistente no puede tener más de 4 entradas del mismo festival.
+        datos = super().clean()
+        usada = datos.get('usada')
+        asistente = datos.get('asistente')
+        festival = datos.get('festival')
+        if not festival:
+            return datos
+        cambia = 'usada' in self.changed_data or 'festival' in self.changed_data
+        if usada and cambia and festival.fecha_inicio > date.today():
+            self.add_error('usada', 'No puede estar usada: el festival todavía no ha empezado.')
+        if asistente:
+            otras = Entrada.objects.filter(asistente=asistente, festival=festival)
+            if self.instance.pk:
+                otras = otras.exclude(pk=self.instance.pk)
+            if otras.count() >= self.MAX_POR_ASISTENTE:
+                self.add_error(
+                    'asistente',
+                    f'Un asistente no puede tener más de {self.MAX_POR_ASISTENTE} '
+                    'entradas del mismo festival.',
+                )
+        return datos
+
+
+class EntradaBuscarForm(forms.Form):
+    # Formulario de búsqueda avanzada de entradas (3 campos).
+    texto = forms.CharField(
+        label='Código o asistente contiene',
+        required=False,
+        widget=forms.TextInput(attrs={'placeholder': 'Código, nombre o apellidos'}),
+    )
+    precio_maximo = forms.DecimalField(
+        label='Precio máximo (€)',
+        required=False,
+        decimal_places=2,
+        widget=forms.NumberInput(attrs={'min': 0, 'step': '0.01', 'placeholder': 'Ej.: 100'}),
+    )
+    usada = forms.NullBooleanField(
+        label='Usada',
+        required=False,
+        widget=forms.NullBooleanSelect(),
+    )
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # NullBooleanSelect muestra "Desconocido / Sí / No": se cambian los textos.
+        self.fields['usada'].widget.choices = [
+            ('unknown', 'Todas'),
+            ('true', 'Solo usadas'),
+            ('false', 'Solo sin usar'),
+        ]
+
+    def clean_texto(self):
+        # Validación 1: si se escribe algo, debe tener al menos 2 caracteres.
+        texto = self.cleaned_data['texto'].strip()
+        if texto and len(texto) < 2:
+            raise forms.ValidationError('Escribe al menos 2 caracteres para buscar.')
+        return texto
+
+    def clean_precio_maximo(self):
+        # Validación 2: el precio máximo no puede ser negativo.
+        maximo = self.cleaned_data['precio_maximo']
+        if maximo is not None and maximo < 0:
+            raise forms.ValidationError('El precio máximo no puede ser negativo.')
+        return maximo
