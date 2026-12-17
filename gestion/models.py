@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.db import models
 from django.core.validators import MinValueValidator, FileExtensionValidator
 import uuid
@@ -33,6 +34,14 @@ class Patrocinador(models.Model):
         validators=[validar_tamano_5mb],
         help_text="Imagen del logotipo (máximo 5 MB).",
     )
+    creado_por = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        editable=False,
+        related_name="+",
+    )
 
     def __str__(self):
         return self.nombre
@@ -61,7 +70,14 @@ class Festival(models.Model):
         related_name="festivales",
         blank=True,
     )
-
+    creado_por = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        editable=False,
+        related_name="+",
+    )
     def __str__(self):
         return self.nombre
 
@@ -101,7 +117,14 @@ class Artista(models.Model):
         through="Actuacion",
         related_name="artistas",
     )
-
+    creado_por = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        editable=False,
+        related_name="+",
+    )
     def __str__(self):
         return self.nombre_artistico
  
@@ -136,7 +159,14 @@ class Escenario(models.Model):
         on_delete=models.CASCADE,
         related_name="escenarios",
     )
-
+    creado_por = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        editable=False,
+        related_name="+",
+    )
     def __str__(self):
         return f"{self.nombre} ({self.festival.nombre})"
 
@@ -174,7 +204,22 @@ class Asistente(models.Model):
         related_name="seguidores",
         blank=True,
     )
-
+    
+    usuario = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="asistente",
+    )
+    creado_por = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        editable=False,
+        related_name="+",
+    )
     def __str__(self):
         return f"{self.nombre} {self.apellidos}"
     
@@ -215,8 +260,28 @@ class Entrada(models.Model):
         on_delete=models.CASCADE,
         related_name="entradas",
     )
-
+    creado_por = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        editable=False,
+        related_name="+",
+    )
     def __str__(self):
         return f"Entrada {self.codigo} ({self.tipo})"                
-    
-    
+
+class Organizador(models.Model):
+    # Perfil de los usuarios de tipo organizador (los que gestionan festivales).
+    usuario = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="organizador",
+    )
+    empresa = models.CharField(max_length=100)
+    cif = models.CharField(max_length=9, unique=True)
+    telefono = models.CharField(max_length=15, blank=True)
+    fecha_alta = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"{self.empresa} ({self.usuario.username})"
