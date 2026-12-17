@@ -1,4 +1,3 @@
-
 from django.contrib import admin
 from .models import (
     Recinto,
@@ -11,6 +10,7 @@ from .models import (
     Asistente,
     CarnetAsistente,
     Entrada,
+    Organizador,
 )
 
 admin.site.register(Recinto)
@@ -23,3 +23,4 @@ admin.site.register(Actuacion)
 admin.site.register(Asistente)
 admin.site.register(CarnetAsistente)
 admin.site.register(Entrada)
+admin.site.register(Organizador)
