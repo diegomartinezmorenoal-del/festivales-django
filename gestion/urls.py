@@ -1,6 +1,5 @@
 from django.urls import path, re_path
-from . import views
-
+from . import views, views_usuarios
 urlpatterns = [
     path('', views.index, name='index'),
     path('festivales/', views.lista_festivales, name='lista_festivales'),
@@ -43,4 +42,9 @@ urlpatterns = [
     path('crud/entradas/nuevo/', views.entrada_crear, name='entrada_crear'),
     path('crud/entradas/<int:id>/editar/', views.entrada_editar, name='entrada_editar'),
     path('crud/entradas/<int:id>/eliminar/', views.entrada_eliminar, name='entrada_eliminar'),
+        # Registro de usuarios
+    path('registro/', views_usuarios.elegir_registro, name='registro'),
+    path('registro/organizador/', views_usuarios.registro_organizador, name='registro_organizador'),
+    path('registro/asistente/', views_usuarios.registro_asistente, name='registro_asistente'),
+
 ]

@@ -3,8 +3,14 @@ from datetime import date
 from decimal import Decimal
 
 from django import forms
+from django.contrib.auth.models import User, Group
+from django.contrib.auth.password_validation import validate_password
+from django.core.management import call_command
+from django.db import transaction
 
-from .models import Festival, Recinto, Artista, Patrocinador, Asistente, Escenario, Entrada
+from .models import (
+    Festival, Recinto, Artista, Patrocinador, Asistente, Escenario, Entrada, Organizador,
+)
 class FestivalForm(forms.ModelForm):
     # Formulario para crear y editar un festival. Los widgets se indican en
     # la clase Meta y las validaciones en los métodos clean_...() y clean().
@@ -629,3 +635,244 @@ class EntradaBuscarForm(forms.Form):
         if maximo is not None and maximo < 0:
             raise forms.ValidationError('El precio máximo no puede ser negativo.')
         return maximo
+    
+    
+
+# ===================== REGISTRO DE USUARIOS =====================
+
+def _grupo(nombre):
+    # Devuelve el grupo de permisos con ese nombre. Si todavía no existe
+    # (por ejemplo, si no se ha cargado el fixture), ejecuta el comando
+    # crear_grupos, que lo crea con sus permisos.
+    if not Group.objects.filter(name=nombre).exists():
+        call_command('crear_grupos')
+    return Group.objects.get(name=nombre)
+
+
+def _validar_telefono(telefono):
+    # Teléfono opcional: se quitan los espacios y debe tener de 9 a 14
+    # números, con un + opcional delante.
+    telefono = telefono.replace(' ', '')
+    if telefono and not re.fullmatch(r'\+?[0-9]{9,14}', telefono):
+        raise forms.ValidationError('El teléfono debe tener entre 9 y 14 números (puede empezar por +).')
+    return telefono
+
+
+class RegistroBaseForm(forms.Form):
+    # Campos y validaciones comunes a los dos tipos de usuario. Cada tipo
+    # añade sus propios campos y define en GRUPO el grupo de permisos que
+    # recibirá el usuario.
+    GRUPO = None
+
+    username = forms.CharField(
+        label='Nombre de usuario',
+        max_length=30,
+        widget=forms.TextInput(attrs={'placeholder': 'usuario123'}),
+    )
+    email = forms.EmailField(
+        label='Email',
+        widget=forms.EmailInput(attrs={'placeholder': 'nombre@ejemplo.com'}),
+    )
+    password1 = forms.CharField(
+        label='Contraseña',
+        widget=forms.PasswordInput(),
+        help_text='Mínimo 8 caracteres; no puede ser demasiado común ni solo números.',
+    )
+    password2 = forms.CharField(
+        label='Repite la contraseña',
+        widget=forms.PasswordInput(),
+    )
+
+    def clean_username(self):
+        # Validación 1: al menos 4 caracteres, solo letras, números y . _ -,
+        # y no repetido (sin distinguir mayúsculas de minúsculas).
+        username = self.cleaned_data['username'].strip()
+        if len(username) < 4:
+            raise forms.ValidationError('El nombre de usuario debe tener al menos 4 caracteres.')
+        if not re.fullmatch(r'[A-Za-z0-9_.-]+', username):
+            raise forms.ValidationError('Solo puede contener letras, números y los signos . _ -')
+        if User.objects.filter(username__iexact=username).exists():
+            raise forms.ValidationError('Ese nombre de usuario ya está en uso.')
+        return username
+
+    def clean_email(self):
+        # Validación 2: el email se guarda en minúsculas y no puede estar ya
+        # registrado, ni como usuario ni como asistente.
+        email = self.cleaned_data['email'].strip().lower()
+        if User.objects.filter(email__iexact=email).exists():
+            raise forms.ValidationError('Ya existe una cuenta con ese email.')
+        if Asistente.objects.filter(email__iexact=email).exists():
+            raise forms.ValidationError('Ese email ya está registrado como asistente.')
+        return email
+
+    def clean(self):
+        # Validación 3: las dos contraseñas coinciden y cumplen los
+        # validadores de contraseñas de Django (AUTH_PASSWORD_VALIDATORS).
+        datos = super().clean()
+        password1 = datos.get('password1')
+        password2 = datos.get('password2')
+        if password1 and password2 and password1 != password2:
+            self.add_error('password2', 'Las contraseñas no coinciden.')
+        elif password1:
+            usuario_temporal = User(username=datos.get('username', ''), email=datos.get('email', ''))
+            try:
+                validate_password(password1, usuario_temporal)
+            except forms.ValidationError as error:
+                self.add_error('password1', error)
+        return datos
+
+    def _crear_usuario(self, nombre='', apellidos=''):
+        # Crea el usuario con la contraseña cifrada y lo mete en su grupo.
+        datos = self.cleaned_data
+        usuario = User.objects.create_user(
+            username=datos['username'],
+            email=datos['email'],
+            password=datos['password1'],
+            first_name=nombre,
+            last_name=apellidos,
+        )
+        usuario.groups.add(_grupo(self.GRUPO))
+        return usuario
+
+
+class RegistroOrganizadorForm(RegistroBaseForm):
+    # Registro de un organizador: además de los datos de acceso, pide los de
+    # su empresa.
+    GRUPO = 'Organizadores'
+    field_order = ['username', 'email', 'empresa', 'cif', 'telefono', 'password1', 'password2']
+
+    empresa = forms.CharField(
+        label='Empresa',
+        max_length=100,
+        widget=forms.TextInput(attrs={'placeholder': 'Nombre de la empresa'}),
+    )
+    cif = forms.CharField(
+        label='CIF',
+        max_length=9,
+        widget=forms.TextInput(attrs={'placeholder': 'A12345678', 'maxlength': 9}),
+    )
+    telefono = forms.CharField(
+        label='Teléfono',
+        required=False,
+        widget=forms.TextInput(attrs={'placeholder': '600123456'}),
+    )
+
+    def clean_empresa(self):
+        # Validación 4: el nombre de la empresa necesita al menos 3 caracteres.
+        empresa = self.cleaned_data['empresa'].strip()
+        if len(empresa) < 3:
+            raise forms.ValidationError('El nombre de la empresa debe tener al menos 3 caracteres.')
+        return empresa
+
+    def clean_cif(self):
+        # Validación 5: formato de CIF (letra, 7 números y un número o letra
+        # final) y no repetido en otro organizador.
+        cif = self.cleaned_data['cif'].strip().upper()
+        if not re.fullmatch(r'[A-Z][0-9]{7}[0-9A-J]', cif):
+            raise forms.ValidationError(
+                'El CIF debe tener una letra, 7 números y un número o letra final (ej.: A1234567B).'
+            )
+        if Organizador.objects.filter(cif__iexact=cif).exists():
+            raise forms.ValidationError('Ya hay un organizador registrado con ese CIF.')
+        return cif
+
+    def clean_telefono(self):
+        # Validación 6: teléfono opcional con formato correcto.
+        return _validar_telefono(self.cleaned_data['telefono'])
+
+    @transaction.atomic
+    def save(self):
+        # Crea el usuario y su perfil de organizador. Con @transaction.atomic,
+        # si algo falla no se guarda nada a medias.
+        usuario = self._crear_usuario()
+        Organizador.objects.create(
+            usuario=usuario,
+            empresa=self.cleaned_data['empresa'],
+            cif=self.cleaned_data['cif'],
+            telefono=self.cleaned_data['telefono'],
+        )
+        return usuario
+
+
+class RegistroAsistenteForm(RegistroBaseForm):
+    # Registro de un asistente: además de los datos de acceso, pide sus datos
+    # personales.
+    GRUPO = 'Asistentes'
+    EDAD_MINIMA = 16
+    SOLO_LETRAS = r"[A-Za-zÁÉÍÓÚÜÑáéíóúüñ' -]+"
+    field_order = [
+        'username', 'email', 'nombre', 'apellidos', 'fecha_nacimiento',
+        'telefono', 'password1', 'password2',
+    ]
+
+    nombre = forms.CharField(
+        label='Nombre',
+        max_length=50,
+        widget=forms.TextInput(attrs={'placeholder': 'Nombre'}),
+    )
+    apellidos = forms.CharField(
+        label='Apellidos',
+        max_length=100,
+        widget=forms.TextInput(attrs={'placeholder': 'Apellidos'}),
+    )
+    fecha_nacimiento = forms.DateField(
+        label='Fecha de nacimiento',
+        widget=forms.SelectDateWidget(
+            years=range(date.today().year, date.today().year - 101, -1),
+            empty_label=('Año', 'Mes', 'Día'),
+        ),
+    )
+    telefono = forms.CharField(
+        label='Teléfono',
+        required=False,
+        widget=forms.TextInput(attrs={'placeholder': '600123456'}),
+    )
+
+    def _validar_nombre_propio(self, valor, campo):
+        valor = valor.strip()
+        if len(valor) < 2:
+            raise forms.ValidationError(f'El {campo} debe tener al menos 2 caracteres.')
+        if not re.fullmatch(self.SOLO_LETRAS, valor):
+            raise forms.ValidationError(f'El {campo} solo puede contener letras, espacios y guiones.')
+        return valor
+
+    def clean_nombre(self):
+        # Validación 4: al menos 2 caracteres y solo letras.
+        return self._validar_nombre_propio(self.cleaned_data['nombre'], 'nombre')
+
+    def clean_apellidos(self):
+        # Validación 5: al menos 2 caracteres y solo letras.
+        return self._validar_nombre_propio(self.cleaned_data['apellidos'], 'apellido')
+
+    def clean_fecha_nacimiento(self):
+        # Validación 6: no puede ser futura y debe tener al menos 16 años.
+        nacimiento = self.cleaned_data['fecha_nacimiento']
+        hoy = date.today()
+        if nacimiento > hoy:
+            raise forms.ValidationError('La fecha de nacimiento no puede ser futura.')
+        edad = hoy.year - nacimiento.year - ((hoy.month, hoy.day) < (nacimiento.month, nacimiento.day))
+        if edad < self.EDAD_MINIMA:
+            raise forms.ValidationError(f'Debes tener al menos {self.EDAD_MINIMA} años para registrarte.')
+        return nacimiento
+
+    def clean_telefono(self):
+        # Validación 7: teléfono opcional con formato correcto.
+        return _validar_telefono(self.cleaned_data['telefono'])
+
+    @transaction.atomic
+    def save(self):
+        # Crea el usuario y su registro de asistente, enlazados entre sí.
+        usuario = self._crear_usuario(
+            nombre=self.cleaned_data['nombre'],
+            apellidos=self.cleaned_data['apellidos'],
+        )
+        Asistente.objects.create(
+            usuario=usuario,
+            creado_por=usuario,
+            nombre=self.cleaned_data['nombre'],
+            apellidos=self.cleaned_data['apellidos'],
+            email=self.cleaned_data['email'],
+            fecha_nacimiento=self.cleaned_data['fecha_nacimiento'],
+            telefono=self.cleaned_data['telefono'],
+        )
+        return usuario
