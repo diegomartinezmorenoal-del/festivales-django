@@ -5,7 +5,9 @@
 
 from django.core.exceptions import PermissionDenied
 
-from .models import Asistente, Entrada
+from django.db.models import Q
+
+from .models import Artista, Asistente, Entrada, Escenario, Festival, Patrocinador
 
 GRUPO_ORGANIZADORES = 'Organizadores'
 GRUPO_ASISTENTES = 'Asistentes'
@@ -65,3 +67,68 @@ def comprobar_propietario(usuario, objeto):
     if not puede_modificar(usuario, objeto):
         raise PermissionDenied('No puedes modificar un registro que no es tuyo.')
 
+
+
+# ===== Contenido que ve cada usuario =====
+# Cada funcion devuelve un QuerySet ya filtrado por el usuario que ha iniciado
+# sesion. Se usan en las busquedas (vistas) y en los desplegables (formularios).
+
+def festivales_visibles(usuario):
+    # Un organizador solo ve los festivales que ha creado; los demas, todos.
+    if es_organizador(usuario):
+        return Festival.objects.filter(creado_por=usuario)
+    return Festival.objects.all()
+
+
+def artistas_visibles(usuario):
+    # Un organizador solo ve los artistas que ha creado; los demas, todos.
+    if es_organizador(usuario):
+        return Artista.objects.filter(creado_por=usuario)
+    return Artista.objects.all()
+
+
+def patrocinadores_visibles(usuario):
+    # Un organizador solo ve los patrocinadores que ha creado; los demas, todos.
+    if es_organizador(usuario):
+        return Patrocinador.objects.filter(creado_por=usuario)
+    return Patrocinador.objects.all()
+
+
+def escenarios_visibles(usuario):
+    # Un organizador solo ve los escenarios que ha creado; los demas, todos.
+    if es_organizador(usuario):
+        return Escenario.objects.filter(creado_por=usuario)
+    return Escenario.objects.all()
+
+
+def entradas_visibles(usuario):
+    # Administrador: todas. Organizador: las de sus festivales.
+    # Asistente: solo las que ha comprado el.
+    if usuario.is_superuser:
+        return Entrada.objects.all()
+    if es_organizador(usuario):
+        return Entrada.objects.filter(festival__creado_por=usuario)
+    if es_asistente(usuario):
+        return Entrada.objects.filter(asistente__usuario=usuario)
+    return Entrada.objects.none()
+
+
+def asistentes_visibles(usuario):
+    # Administrador: todos. Organizador: los que ha creado y los que tienen
+    # entradas de sus festivales. Asistente: solo su propio perfil.
+    if usuario.is_superuser:
+        return Asistente.objects.all()
+    if es_organizador(usuario):
+        compradores = Entrada.objects.filter(festival__creado_por=usuario).values('asistente_id')
+        return Asistente.objects.filter(Q(creado_por=usuario) | Q(pk__in=compradores))
+    if es_asistente(usuario):
+        return Asistente.objects.filter(usuario=usuario)
+    return Asistente.objects.none()
+
+
+def asistentes_para_entrada(usuario):
+    # Desplegable de asistentes al crear una entrada: un asistente solo puede
+    # comprarla para si mismo; el organizador y el administrador, para cualquiera.
+    if es_asistente(usuario):
+        return Asistente.objects.filter(usuario=usuario)
+    return Asistente.objects.all()

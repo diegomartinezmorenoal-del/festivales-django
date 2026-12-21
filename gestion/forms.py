@@ -12,6 +12,9 @@ from django.db import transaction
 from .models import (
     Festival, Recinto, Artista, Patrocinador, Asistente, Escenario, Entrada, Organizador,
 )
+from .permisos import (
+    es_asistente, festivales_visibles, patrocinadores_visibles, asistentes_para_entrada,
+)
 class FestivalForm(forms.ModelForm):
     # Formulario para crear y editar un festival. Los widgets se indican en
     # la clase Meta y las validaciones en los métodos clean_...() y clean().
@@ -34,7 +37,7 @@ class FestivalForm(forms.ModelForm):
             'patrocinadores': forms.CheckboxSelectMultiple(),
         }
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, usuario=None, **kwargs):
         super().__init__(*args, **kwargs)
         # Un recinto solo puede tener un festival (OneToOne): se ofrecen los
         # recintos libres y, al editar, también el recinto del propio festival.
@@ -42,6 +45,16 @@ class FestivalForm(forms.ModelForm):
         if self.instance.pk:
             libres = libres | Recinto.objects.filter(pk=self.instance.recinto_id)
         self.fields['recinto'].queryset = libres.order_by('nombre')
+        # Patrocinadores (ManyToMany): un organizador solo puede elegir los que
+        # ha creado el (y, al editar, los que el festival ya tiene).
+        patrocinadores = Patrocinador.objects.all()
+        if usuario is not None:
+            patrocinadores = patrocinadores_visibles(usuario)
+        if self.instance.pk:
+            ids = list(patrocinadores.values_list('pk', flat=True))
+            ids += list(self.instance.patrocinadores.values_list('pk', flat=True))
+            patrocinadores = Patrocinador.objects.filter(pk__in=ids)
+        self.fields['patrocinadores'].queryset = patrocinadores.order_by('nombre')
 
     def clean_nombre(self):
         # Validación 1: el nombre necesita al menos 3 caracteres y no puede
@@ -439,6 +452,14 @@ class EscenarioForm(forms.ModelForm):
             'festival': forms.Select(),
         }
 
+    def __init__(self, *args, usuario=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        # Festival (ManyToOne): un organizador solo puede elegir sus festivales.
+        festivales = Festival.objects.all()
+        if usuario is not None:
+            festivales = festivales_visibles(usuario)
+        self.fields['festival'].queryset = festivales.order_by('nombre')
+
     def clean_nombre(self):
         # Validación 1: el nombre necesita al menos 3 caracteres.
         nombre = self.cleaned_data['nombre'].strip()
@@ -530,11 +551,20 @@ class EntradaForm(forms.ModelForm):
             'festival': forms.Select(),
         }
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, usuario=None, **kwargs):
         super().__init__(*args, **kwargs)
-        # Desplegables ordenados alfabéticamente.
-        self.fields['asistente'].queryset = Asistente.objects.order_by('apellidos', 'nombre')
-        self.fields['festival'].queryset = Festival.objects.order_by('nombre')
+        # Los desplegables dependen del usuario que ha iniciado sesion:
+        #   - asistente: solo puede elegirse a si mismo (sin opcion vacia),
+        #   - organizador: solo puede elegir sus festivales.
+        asistentes = Asistente.objects.all()
+        festivales = Festival.objects.all()
+        if usuario is not None:
+            asistentes = asistentes_para_entrada(usuario)
+            festivales = festivales_visibles(usuario)
+            if es_asistente(usuario):
+                self.fields['asistente'].empty_label = None
+        self.fields['asistente'].queryset = asistentes.order_by('apellidos', 'nombre')
+        self.fields['festival'].queryset = festivales.order_by('nombre')
 
     def clean_codigo(self):
         # Validación 1: el código se pasa a mayúsculas, debe tener el formato

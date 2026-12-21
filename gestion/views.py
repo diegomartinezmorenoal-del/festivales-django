@@ -3,7 +3,10 @@ from django.contrib.auth.decorators import login_required, permission_required
 from django.http import Http404
 from django.db.models import Prefetch, Q, Count, Sum, Avg, Max, Min
 from django.shortcuts import render, redirect, get_object_or_404
-from .permisos import comprobar_propietario
+from .permisos import (
+    comprobar_propietario, festivales_visibles, artistas_visibles, patrocinadores_visibles,
+    escenarios_visibles, entradas_visibles, asistentes_visibles,
+)
 from .models import Festival, Actuacion, Entrada, Artista, Asistente, Patrocinador, Escenario
 from .forms import (
     FestivalForm, FestivalBuscarForm,
@@ -103,7 +106,7 @@ def detalle_festival(request, id):
         .order_by('fecha_hora')
     )
     entradas = (
-        Entrada.objects
+        entradas_visibles(request.user)
         .select_related('asistente')
         .filter(festival=festival)
         .order_by('fecha_compra')
@@ -214,7 +217,7 @@ def entradas_festival(request, id, tipo):
         id=id,
     )
     entradas = (
-        Entrada.objects
+        entradas_visibles(request.user)
         .select_related('asistente', 'asistente__carnet')
         .prefetch_related('asistente__artistas_favoritos')
         .filter(festival=festival, tipo=tipo)
@@ -357,7 +360,7 @@ def estadisticas_entradas(request):
     #   INNER JOIN gestion_recinto r ON f.recinto_id = r.id
     #   ORDER BY en.precio DESC
     #   LIMIT 5;
-    estadisticas = Entrada.objects.aggregate(
+    estadisticas = entradas_visibles(request.user).aggregate(
         total_entradas=Count('id'),
         entradas_usadas=Count('id', filter=Q(usada=True)),
         recaudacion=Sum('precio'),
@@ -366,7 +369,7 @@ def estadisticas_entradas(request):
         precio_minimo=Min('precio'),
     )
     mas_caras = (
-        Entrada.objects
+        entradas_visibles(request.user)
         .select_related('asistente', 'asistente__carnet', 'festival', 'festival__recinto')
         .order_by('-precio')[:5]
     )
@@ -441,13 +444,13 @@ def lista_asistentes(request):
     #   WHERE en.asistente_id IN (1, 2, 3, ...)
     #   ORDER BY en.fecha_compra ASC;
     asistentes = (
-        Asistente.objects
+        asistentes_visibles(request.user)
         .select_related('carnet')
         .prefetch_related(
             'artistas_favoritos',
             Prefetch(
                 'entradas',
-                queryset=Entrada.objects
+                queryset=entradas_visibles(request.user)
                 .select_related('festival')
                 .order_by('fecha_compra'),
             ),
@@ -511,7 +514,7 @@ def festival_listar(request):
     #   WHERE fp.festival_id IN (<ids de los festivales>);
     formulario = FestivalBuscarForm(request.GET or None)
     festivales = (
-        Festival.objects
+        festivales_visibles(request.user)
         .select_related('recinto')
         .prefetch_related('patrocinadores')
         .order_by('-fecha_inicio')
@@ -538,13 +541,13 @@ def festival_crear(request):
     # lista con un mensaje. Si hay errores, vuelve a mostrar el formulario con
     # los errores de validación.
     if request.method == 'POST':
-        formulario = FestivalForm(request.POST, request.FILES)
+        formulario = FestivalForm(request.POST, request.FILES, usuario=request.user)
         if formulario.is_valid():
             festival = guardar_con_creador(formulario, request.user)
             messages.success(request, f'Festival "{festival.nombre}" creado correctamente.')
             return redirect('festival_listar')
     else:
-        formulario = FestivalForm()
+        formulario = FestivalForm(usuario=request.user)
     contexto = {
         'formulario': formulario,
         'titulo': 'Nuevo festival',
@@ -564,13 +567,13 @@ def festival_editar(request, id):
     festival = get_object_or_404(Festival, id=id)
     comprobar_propietario(request.user, festival)
     if request.method == 'POST':
-        formulario = FestivalForm(request.POST, request.FILES, instance=festival)
+        formulario = FestivalForm(request.POST, request.FILES, instance=festival, usuario=request.user)
         if formulario.is_valid():
             formulario.save()
             messages.success(request, f'Festival "{festival.nombre}" actualizado correctamente.')
             return redirect('festival_listar')
     else:
-        formulario = FestivalForm(instance=festival)
+        formulario = FestivalForm(instance=festival, usuario=request.user)
     contexto = {
         'formulario': formulario,
         'titulo': f'Editar festival: {festival.nombre}',
@@ -637,7 +640,7 @@ def artista_listar(request):
     #   WHERE ac.artista_id IN (<ids de los artistas>);
     formulario = ArtistaBuscarForm(request.GET or None)
     artistas = (
-        Artista.objects
+        artistas_visibles(request.user)
         .prefetch_related('festivales')
         .order_by('-popularidad', 'nombre_artistico')
     )
@@ -762,7 +765,7 @@ def patrocinador_listar(request):
     #   WHERE fp.patrocinador_id IN (<ids de los patrocinadores>);
     formulario = PatrocinadorBuscarForm(request.GET or None)
     patrocinadores = (
-        Patrocinador.objects
+        patrocinadores_visibles(request.user)
         .prefetch_related('festivales')
         .order_by('-aportacion', 'nombre')
     )
@@ -892,7 +895,7 @@ def asistente_listar(request):
     #   WHERE fav.asistente_id IN (<ids de los asistentes>);
     formulario = AsistenteBuscarForm(request.GET or None)
     asistentes = (
-        Asistente.objects
+        asistentes_visibles(request.user)
         .select_related('carnet')
         .prefetch_related('artistas_favoritos')
         .annotate(num_entradas=Count('entradas'))
@@ -1020,7 +1023,7 @@ def escenario_listar(request):
     #   ORDER BY f.nombre ASC, e.nombre ASC;
     formulario = EscenarioBuscarForm(request.GET or None)
     escenarios = (
-        Escenario.objects
+        escenarios_visibles(request.user)
         .select_related('festival')
         .annotate(num_actuaciones=Count('actuaciones'))
         .order_by('festival__nombre', 'nombre')
@@ -1046,13 +1049,13 @@ def escenario_crear(request):
     # los datos, guarda y redirige a la lista con un mensaje. Si hay errores,
     # vuelve a mostrar el formulario con los errores de validación.
     if request.method == 'POST':
-        formulario = EscenarioForm(request.POST)
+        formulario = EscenarioForm(request.POST, usuario=request.user)
         if formulario.is_valid():
             escenario = guardar_con_creador(formulario, request.user)
             messages.success(request, f'Escenario "{escenario.nombre}" creado correctamente.')
             return redirect('escenario_listar')
     else:
-        formulario = EscenarioForm()
+        formulario = EscenarioForm(usuario=request.user)
     contexto = {
         'formulario': formulario,
         'titulo': 'Nuevo escenario',
@@ -1072,13 +1075,13 @@ def escenario_editar(request, id):
     escenario = get_object_or_404(Escenario, id=id)
     comprobar_propietario(request.user, escenario)
     if request.method == 'POST':
-        formulario = EscenarioForm(request.POST, instance=escenario)
+        formulario = EscenarioForm(request.POST, instance=escenario, usuario=request.user)
         if formulario.is_valid():
             formulario.save()
             messages.success(request, f'Escenario "{escenario.nombre}" actualizado correctamente.')
             return redirect('escenario_listar')
     else:
-        formulario = EscenarioForm(instance=escenario)
+        formulario = EscenarioForm(instance=escenario, usuario=request.user)
     contexto = {
         'formulario': formulario,
         'titulo': f'Editar escenario: {escenario.nombre}',
@@ -1140,7 +1143,7 @@ def entrada_listar(request):
     #   ORDER BY en.fecha_compra DESC;
     formulario = EntradaBuscarForm(request.GET or None)
     entradas = (
-        Entrada.objects
+        entradas_visibles(request.user)
         .select_related('asistente', 'festival')
         .order_by('-fecha_compra')
     )
@@ -1169,13 +1172,13 @@ def entrada_crear(request):
     # datos, guarda y redirige a la lista con un mensaje. Si hay errores,
     # vuelve a mostrar el formulario con los errores de validación.
     if request.method == 'POST':
-        formulario = EntradaForm(request.POST)
+        formulario = EntradaForm(request.POST, usuario=request.user)
         if formulario.is_valid():
             entrada = guardar_con_creador(formulario, request.user)
             messages.success(request, f'Entrada "{entrada.codigo}" creada correctamente.')
             return redirect('entrada_listar')
     else:
-        formulario = EntradaForm()
+        formulario = EntradaForm(usuario=request.user)
     contexto = {
         'formulario': formulario,
         'titulo': 'Nueva entrada',
@@ -1195,13 +1198,13 @@ def entrada_editar(request, id):
     entrada = get_object_or_404(Entrada, id=id)
     comprobar_propietario(request.user, entrada)
     if request.method == 'POST':
-        formulario = EntradaForm(request.POST, instance=entrada)
+        formulario = EntradaForm(request.POST, instance=entrada, usuario=request.user)
         if formulario.is_valid():
             formulario.save()
             messages.success(request, f'Entrada "{entrada.codigo}" actualizada correctamente.')
             return redirect('entrada_listar')
     else:
-        formulario = EntradaForm(instance=entrada)
+        formulario = EntradaForm(instance=entrada, usuario=request.user)
     contexto = {
         'formulario': formulario,
         'titulo': f'Editar entrada: {entrada.codigo}',
