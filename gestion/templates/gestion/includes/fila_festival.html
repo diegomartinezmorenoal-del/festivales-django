@@ -1,4 +1,5 @@
 {# Recibe: festival #}
+{% load permisos_tags %}
 <div class="tarjeta">
     <h2>{{ festival.nombre }}</h2>
     {% if festival.cartel %}
@@ -12,9 +13,13 @@
         <strong>Patrocinadores:</strong>
         {% for patrocinador in festival.patrocinadores.all %}{{ patrocinador.nombre }}{% if not forloop.last %}, {% endif %}{% empty %}Sin patrocinadores{% endfor %}
     </p>
-    <div class="acciones">
+       <div class="acciones">
         <a class="boton boton-secundario" href="{% url 'detalle_festival' festival.id %}">Ver</a>
+        {% if perms.gestion.change_festival and user|puede_modificar:festival %}
         <a class="boton" href="{% url 'festival_editar' festival.id %}">Editar</a>
+        {% endif %}
+        {% if perms.gestion.delete_festival and user|puede_modificar:festival %}
         <a class="boton boton-peligro" href="{% url 'festival_eliminar' festival.id %}">Eliminar</a>
+        {% endif %}
     </div>
 </div>

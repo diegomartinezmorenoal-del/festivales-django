@@ -7,7 +7,9 @@
 {% endblock %}
 
 {% block contenido %}
+{% if perms.gestion.add_festival %}
 <p><a class="boton" href="{% url 'festival_crear' %}">+ Nuevo festival</a></p>
+{% endif %}
 
 {% include 'gestion/includes/buscador.html' %}
 

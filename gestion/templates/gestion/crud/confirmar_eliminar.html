@@ -7,6 +7,7 @@
 {% endblock %}
 
 {% block contenido %}
+{% if user.is_authenticated and perms.gestion %}
 <form method="post" class="formulario">
     {% csrf_token %}
     <h2>¿Seguro que quieres eliminar {{ tipo }} "{{ objeto }}"?</h2>
@@ -18,4 +19,7 @@
         <a class="boton boton-secundario" href="{% url volver %}">Cancelar</a>
     </div>
 </form>
+{% else %}
+<div class="tarjeta"><p>Necesitas iniciar sesión con un usuario con permisos para ver esta página. <a href="{% url 'login' %}">Iniciar sesión</a></p></div>
+{% endif %}
 {% endblock %}

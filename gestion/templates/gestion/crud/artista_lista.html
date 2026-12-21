@@ -7,7 +7,9 @@
 {% endblock %}
 
 {% block contenido %}
+{% if perms.gestion.add_artista %}
 <p><a class="boton" href="{% url 'artista_crear' %}">+ Nuevo artista</a></p>
+{% endif %}
 
 {% include 'gestion/includes/buscador.html' %}
 

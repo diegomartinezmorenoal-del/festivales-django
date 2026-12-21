@@ -1,3 +1,4 @@
+{% load permisos_tags %}
 {# Recibe: entrada #}
 <div class="tarjeta">
     <h2>{{ entrada.codigo }}</h2>
@@ -10,7 +11,11 @@
         <strong>Festival:</strong> <a href="{% url 'detalle_festival' entrada.festival.id %}">{{ entrada.festival.nombre }}</a>
     </p>
     <div class="acciones">
+        {% if perms.gestion.change_entrada and user|puede_modificar:entrada %}
         <a class="boton" href="{% url 'entrada_editar' entrada.id %}">Editar</a>
+        {% endif %}
+        {% if perms.gestion.delete_entrada and user|puede_modificar:entrada %}
         <a class="boton boton-peligro" href="{% url 'entrada_eliminar' entrada.id %}">Eliminar</a>
+        {% endif %}
     </div>
 </div>

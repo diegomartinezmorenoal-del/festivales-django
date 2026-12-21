@@ -8,6 +8,16 @@
 
 {% block contenido %}
 
+{% if not user.is_authenticated %}
+<div class="tarjeta">
+    <h2>Bienvenido/a</h2>
+    <p>Para ver los festivales y gestionar tus datos necesitas una cuenta.</p>
+    <p>
+        <a class="boton" href="{% url 'login' %}">Iniciar sesión</a>
+        <a class="boton boton-secundario" href="{% url 'registro' %}">Crear cuenta</a>
+    </p>
+</div>
+{% else %}
 <div class="tarjeta">
     <h2>Menú de URLs</h2>
     <table>
@@ -80,36 +90,49 @@
     <h2>Gestión de datos (CRUD)</h2>
     <table>
         <tr><th>Modelo</th><th>Buscar y listar</th><th>Crear</th></tr>
+        {% if perms.gestion.view_festival %}
         <tr>
             <td>Festivales</td>
             <td><a href="{% url 'festival_listar' %}">Gestión de festivales</a></td>
-            <td><a href="{% url 'festival_crear' %}">Nuevo festival</a></td>
+            <td>{% if perms.gestion.add_festival %}<a href="{% url 'festival_crear' %}">Nuevo festival</a>{% else %}—{% endif %}</td>
         </tr>
+        {% endif %}
+        {% if perms.gestion.view_artista %}
         <tr>
             <td>Artistas</td>
             <td><a href="{% url 'artista_listar' %}">Gestión de artistas</a></td>
-            <td><a href="{% url 'artista_crear' %}">Nuevo artista</a></td>
+            <td>{% if perms.gestion.add_artista %}<a href="{% url 'artista_crear' %}">Nuevo artista</a>{% else %}—{% endif %}</td>
         </tr>
+        {% endif %}
+        {% if perms.gestion.view_patrocinador %}
                 <tr>
             <td>Patrocinadores</td>
             <td><a href="{% url 'patrocinador_listar' %}">Gestión de patrocinadores</a></td>
-            <td><a href="{% url 'patrocinador_crear' %}">Nuevo patrocinador</a></td>
+            <td>{% if perms.gestion.add_patrocinador %}<a href="{% url 'patrocinador_crear' %}">Nuevo patrocinador</a>{% else %}—{% endif %}</td>
         </tr>
+        {% endif %}
+        {% if perms.gestion.view_asistente %}
                 <tr>
             <td>Asistentes</td>
             <td><a href="{% url 'asistente_listar' %}">Gestión de asistentes</a></td>
-            <td><a href="{% url 'asistente_crear' %}">Nuevo asistente</a></td>
+            <td>{% if perms.gestion.add_asistente %}<a href="{% url 'asistente_crear' %}">Nuevo asistente</a>{% else %}—{% endif %}</td>
         </tr>
+        {% endif %}
+        {% if perms.gestion.view_escenario %}
                 <tr>
             <td>Escenarios</td>
             <td><a href="{% url 'escenario_listar' %}">Gestión de escenarios</a></td>
-            <td><a href="{% url 'escenario_crear' %}">Nuevo escenario</a></td>
+            <td>{% if perms.gestion.add_escenario %}<a href="{% url 'escenario_crear' %}">Nuevo escenario</a>{% else %}—{% endif %}</td>
         </tr>
+        {% endif %}
+        {% if perms.gestion.view_entrada %}
                 <tr>
             <td>Entradas</td>
             <td><a href="{% url 'entrada_listar' %}">Gestión de entradas</a></td>
-            <td><a href="{% url 'entrada_crear' %}">Nueva entrada</a></td>
+            <td>{% if perms.gestion.add_entrada %}<a href="{% url 'entrada_crear' %}">Nueva entrada</a>{% else %}—{% endif %}</td>
         </tr>
+        {% endif %}
     </table>
 </div>
+{% endif %}
 {% endblock %}

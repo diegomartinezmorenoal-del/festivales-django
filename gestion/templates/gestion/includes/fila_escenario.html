@@ -1,3 +1,4 @@
+{% load permisos_tags %}
 {# Recibe: escenario (con num_actuaciones calculado en la vista) #}
 <div class="tarjeta">
     <h2>{{ escenario.nombre }}</h2>
@@ -9,7 +10,11 @@
         <strong>Actuaciones:</strong> {{ escenario.num_actuaciones }}
     </p>
     <div class="acciones">
+        {% if perms.gestion.change_escenario and user|puede_modificar:escenario %}
         <a class="boton" href="{% url 'escenario_editar' escenario.id %}">Editar</a>
+        {% endif %}
+        {% if perms.gestion.delete_escenario and user|puede_modificar:escenario %}
         <a class="boton boton-peligro" href="{% url 'escenario_eliminar' escenario.id %}">Eliminar</a>
+        {% endif %}
     </div>
 </div>
