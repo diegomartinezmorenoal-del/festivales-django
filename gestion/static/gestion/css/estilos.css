@@ -264,3 +264,15 @@ th, td {
     max-height: 320px;
     border-radius: 6px;
 }
+
+/* ===== Datos del usuario en la cabecera ===== */
+.cabecera-usuario {
+    margin-left: auto;
+    color: white;
+    font-size: 0.9em;
+    text-align: right;
+}
+
+.barra-usuario span { display: block; }
+.barra-usuario form { margin: 6px 0 0; }
+.barra-usuario .boton { padding: 5px 10px; font-size: 0.9em; }

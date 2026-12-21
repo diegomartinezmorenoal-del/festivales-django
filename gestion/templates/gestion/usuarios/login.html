@@ -1,0 +1,28 @@
+{% extends 'gestion/base.html' %}
+
+{% block titulo %}{{ titulo }}{% endblock %}
+
+{% block cabecera %}
+<h1>{{ titulo }}</h1>
+{% endblock %}
+
+{% block contenido %}
+{# novalidate: desactiva la validación del navegador para ver la de Django #}
+<form method="post" class="formulario" novalidate>
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{{ siguiente }}">
+
+    {% if formulario.non_field_errors %}
+    {{ formulario.non_field_errors }}
+    {% endif %}
+
+    {% for campo in formulario %}
+    {% include 'gestion/includes/campo_form.html' %}
+    {% endfor %}
+
+    <div class="acciones">
+        <button type="submit" class="boton">Entrar</button>
+        <a class="boton boton-secundario" href="{% url 'registro' %}">Crear cuenta</a>
+    </div>
+</form>
+{% endblock %}
