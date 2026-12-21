@@ -46,5 +46,6 @@ urlpatterns = [
     path('registro/', views_usuarios.elegir_registro, name='registro'),
     path('registro/organizador/', views_usuarios.registro_organizador, name='registro_organizador'),
     path('registro/asistente/', views_usuarios.registro_asistente, name='registro_asistente'),
-
+    path('login/', views_usuarios.login_usuario, name='login'),
+    path('logout/', views_usuarios.logout_usuario, name='logout'),
 ]

@@ -1,0 +1,16 @@
+{# Datos del usuario guardados en la sesión; se borran al cerrar sesión #}
+<div class="barra-usuario">
+    {% if user.is_authenticated %}
+    <span>Usuario: <strong>{{ request.session.nombre_mostrar|default:user.username }}</strong></span>
+    <span>Rol: {{ request.session.rol|default:"Usuario" }}</span>
+    <span>Email: {{ request.session.email|default:user.email }}</span>
+    <span>Conectado desde las {{ request.session.hora_login|default:"--:--" }}</span>
+    <form method="post" action="{% url 'logout' %}">
+        {% csrf_token %}
+        <button type="submit" class="boton boton-secundario">Cerrar sesión</button>
+    </form>
+    {% else %}
+    <span>Invitado</span>
+    <span><a class="boton" href="{% url 'login' %}">Iniciar sesión</a></span>
+    {% endif %}
+</div>

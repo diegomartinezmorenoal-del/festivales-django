@@ -3,6 +3,7 @@ from datetime import date
 from decimal import Decimal
 
 from django import forms
+from django.contrib.auth import authenticate
 from django.contrib.auth.models import User, Group
 from django.contrib.auth.password_validation import validate_password
 from django.core.management import call_command
@@ -876,3 +877,36 @@ class RegistroAsistenteForm(RegistroBaseForm):
             telefono=self.cleaned_data['telefono'],
         )
         return usuario
+    
+
+class LoginForm(forms.Form):
+    # Formulario de inicio de sesión. La comprobación de usuario y contraseña
+    # se hace en clean(), con authenticate().
+    username = forms.CharField(
+        label='Nombre de usuario',
+        widget=forms.TextInput(attrs={'autofocus': True}),
+    )
+    password = forms.CharField(
+        label='Contraseña',
+        widget=forms.PasswordInput(),
+    )
+
+    def clean_username(self):
+        # Validación 1: el nombre de usuario no puede tener espacios.
+        username = self.cleaned_data['username'].strip()
+        if ' ' in username:
+            raise forms.ValidationError('El nombre de usuario no puede contener espacios.')
+        return username
+
+    def clean(self):
+        # Validación 2: el usuario existe, está activo y la contraseña es
+        # correcta. authenticate() devuelve el usuario o None. El mensaje es
+        # el mismo en todos los casos para no revelar si el usuario existe.
+        datos = super().clean()
+        username = datos.get('username')
+        password = datos.get('password')
+        if username and password:
+            self.usuario = authenticate(username=username, password=password)
+            if self.usuario is None:
+                raise forms.ValidationError('Usuario o contraseña incorrectos.')
+        return datos
