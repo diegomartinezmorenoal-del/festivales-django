@@ -7,6 +7,7 @@
 {% endblock %}
 
 {% block contenido %}
+{% if user.is_authenticated and perms.gestion %}
 {# novalidate: desactiva la validación del navegador para ver la de Django #}
 <form method="post" enctype="multipart/form-data" class="formulario" novalidate>
     {% csrf_token %}
@@ -24,4 +25,7 @@
         <a class="boton boton-secundario" href="{% url volver %}">Cancelar</a>
     </div>
 </form>
+{% else %}
+<div class="tarjeta"><p>Necesitas iniciar sesión con un usuario con permisos para ver esta página. <a href="{% url 'login' %}">Iniciar sesión</a></p></div>
+{% endif %}
 {% endblock %}

@@ -7,7 +7,9 @@
 {% endblock %}
 
 {% block contenido %}
+{% if perms.gestion.add_escenario %}
 <p><a class="boton" href="{% url 'escenario_crear' %}">+ Nuevo escenario</a></p>
+{% endif %}
 
 {% include 'gestion/includes/buscador.html' %}
 

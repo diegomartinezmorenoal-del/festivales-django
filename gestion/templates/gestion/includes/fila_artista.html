@@ -1,3 +1,4 @@
+{% load permisos_tags %}
 {# Recibe: artista #}
 <div class="tarjeta">
     <h2>{{ artista.nombre_artistico }}</h2>
@@ -15,7 +16,11 @@
         {% for festival in artista.festivales.all %}{{ festival.nombre }}{% if not forloop.last %}, {% endif %}{% empty %}Ninguno todavía{% endfor %}
     </p>
     <div class="acciones">
+        {% if perms.gestion.change_artista and user|puede_modificar:artista %}
         <a class="boton" href="{% url 'artista_editar' artista.id %}">Editar</a>
+        {% endif %}
+        {% if perms.gestion.delete_artista and user|puede_modificar:artista %}
         <a class="boton boton-peligro" href="{% url 'artista_eliminar' artista.id %}">Eliminar</a>
+        {% endif %}
     </div>
 </div>

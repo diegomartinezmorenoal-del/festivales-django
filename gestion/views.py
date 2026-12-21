@@ -27,6 +27,8 @@ def index(request):
     # Vista principal
     return render(request, 'gestion/index.html')
 
+@login_required
+@permission_required('gestion.view_festival', raise_exception=True)
 def lista_festivales(request):
      # SQL equivalente (Django lanza 3 consultas en total):
     #   -- 1) Festivales con su recinto (JOIN por la OneToOne)
@@ -53,6 +55,8 @@ def lista_festivales(request):
     )
     return render(request, 'gestion/lista_festivales.html', {'festivales': festivales})
 
+@login_required
+@permission_required('gestion.view_festival', raise_exception=True)
 def detalle_festival(request, id):
     # Muestra un festival concreto (id entero recibido por la URL) con todos
     # sus datos relacionados: recinto (OneToOne), patrocinadores (ManyToMany),
@@ -111,6 +115,8 @@ def detalle_festival(request, id):
     }
     return render(request, 'gestion/detalle_festival.html', contexto)
 
+@login_required
+@permission_required('gestion.view_artista', raise_exception=True)
 def artistas_por_genero(request, genero):
     # Lista los artistas de un género musical (parámetro str de la URL) cuya
     # popularidad sea al menos 40 (filtro con AND), ordenados de más a menos
@@ -167,6 +173,8 @@ def artistas_por_genero(request, genero):
     return render(request, 'gestion/artistas_por_genero.html', contexto)
 
 
+@login_required
+@permission_required('gestion.view_entrada', raise_exception=True)
 def entradas_festival(request, id, tipo):
     # Lista las entradas de un tipo concreto (general, vip o abono) vendidas
     # para un festival. Recibe dos parámetros por la URL: el id del festival
@@ -219,6 +227,8 @@ def entradas_festival(request, id, tipo):
     }
     return render(request, 'gestion/entradas_festival.html', contexto)
 
+@login_required
+@permission_required('gestion.view_festival', raise_exception=True)
 def festivales_por_anio(request, anio):
     # Lista los festivales que empiezan O terminan en el año indicado por la
     # URL (4 dígitos, validados con una expresión regular en re_path).
@@ -274,6 +284,8 @@ def festivales_por_anio(request, anio):
     }
     return render(request, 'gestion/festivales_por_anio.html', contexto)
 
+@login_required
+@permission_required('gestion.view_artista', raise_exception=True)
 def top_artistas(request):
     # Muestra los 5 artistas más populares. Los ordena de mayor a menor
     # popularidad (desempatando por nombre) y limita el resultado a 5.
@@ -317,6 +329,8 @@ def top_artistas(request):
     )
     return render(request, 'gestion/top_artistas.html', {'artistas': artistas})
 
+@login_required
+@permission_required('gestion.view_entrada', raise_exception=True)
 def estadisticas_entradas(request):
     # Muestra estadísticas globales de las entradas vendidas calculadas con
     # aggregate: número total, número de entradas usadas, recaudación, precio
@@ -361,6 +375,8 @@ def estadisticas_entradas(request):
         'mas_caras': mas_caras,
     }
     return render(request, 'gestion/estadisticas_entradas.html', contexto)
+@login_required
+@permission_required('gestion.view_escenario', raise_exception=True)
 def actuaciones_sin_escenario(request):
     # Lista las actuaciones que todavía no tienen escenario asignado, es decir,
     # las filas de la tabla intermedia Actuacion cuyo campo escenario es NULL.
@@ -397,6 +413,8 @@ def actuaciones_sin_escenario(request):
     )
     return render(request, 'gestion/actuaciones_sin_escenario.html', {'actuaciones': actuaciones})
 
+@login_required
+@permission_required('gestion.view_asistente', raise_exception=True)
 def lista_asistentes(request):
     # Lista todos los asistentes ordenados por apellidos y nombre. Para cada
     # uno muestra su carnet (OneToOne), sus artistas favoritos (ManyToMany)
@@ -468,6 +486,8 @@ from django.core.exceptions import PermissionDenied, SuspiciousOperation
 
 # ===================== CRUD DE FESTIVALES =====================
 
+@login_required
+@permission_required('gestion.view_festival', raise_exception=True)
 def festival_listar(request):
     # Lista los festivales con búsqueda avanzada por tres campos: nombre
     # (contiene), fecha de inicio (desde) y estado (activo o no). Los filtros
@@ -510,6 +530,8 @@ def festival_listar(request):
     return render(request, 'gestion/crud/festival_lista.html', contexto)
 
 
+@login_required
+@permission_required('gestion.add_festival', raise_exception=True)
 def festival_crear(request):
     # Crea un festival. En GET muestra el formulario vacío; en POST valida los
     # datos (y el cartel, que llega en request.FILES), guarda y redirige a la
@@ -518,7 +540,7 @@ def festival_crear(request):
     if request.method == 'POST':
         formulario = FestivalForm(request.POST, request.FILES)
         if formulario.is_valid():
-            festival = formulario.save()
+            festival = guardar_con_creador(formulario, request.user)
             messages.success(request, f'Festival "{festival.nombre}" creado correctamente.')
             return redirect('festival_listar')
     else:
@@ -531,6 +553,8 @@ def festival_crear(request):
     return render(request, 'gestion/crud/form.html', contexto)
 
 
+@login_required
+@permission_required('gestion.change_festival', raise_exception=True)
 def festival_editar(request, id):
     # Edita un festival existente (id entero recibido por la URL). Funciona
     # igual que crear, pero el formulario se rellena con los datos del
@@ -538,6 +562,7 @@ def festival_editar(request, id):
     #
     # SQL equivalente: SELECT * FROM gestion_festival WHERE id = <id>;
     festival = get_object_or_404(Festival, id=id)
+    comprobar_propietario(request.user, festival)
     if request.method == 'POST':
         formulario = FestivalForm(request.POST, request.FILES, instance=festival)
         if formulario.is_valid():
@@ -554,6 +579,8 @@ def festival_editar(request, id):
     return render(request, 'gestion/crud/form.html', contexto)
 
 
+@login_required
+@permission_required('gestion.delete_festival', raise_exception=True)
 def festival_eliminar(request, id):
     # Elimina un festival (id entero recibido por la URL). En GET pide
     # confirmación y avisa de lo que se borrará en cascada (escenarios,
@@ -564,6 +591,7 @@ def festival_eliminar(request, id):
     #   SELECT * FROM gestion_festival WHERE id = <id>;
     #   DELETE FROM gestion_festival WHERE id = <id>;
     festival = get_object_or_404(Festival, id=id)
+    comprobar_propietario(request.user, festival)
     if request.method == 'POST':
         nombre = festival.nombre
         festival.delete()
@@ -585,6 +613,8 @@ def festival_eliminar(request, id):
 
 # ===================== CRUD DE ARTISTAS =====================
 
+@login_required
+@permission_required('gestion.view_artista', raise_exception=True)
 def artista_listar(request):
     # Lista los artistas con búsqueda avanzada por tres campos: nombre
     # (contiene), género y popularidad mínima. Los filtros se combinan con AND
@@ -625,6 +655,8 @@ def artista_listar(request):
     return render(request, 'gestion/crud/artista_lista.html', contexto)
 
 
+@login_required
+@permission_required('gestion.add_artista', raise_exception=True)
 def artista_crear(request):
     # Crea un artista. En GET muestra el formulario vacío; en POST valida los
     # datos y los archivos (foto y dossier llegan en request.FILES), guarda y
@@ -633,7 +665,7 @@ def artista_crear(request):
     if request.method == 'POST':
         formulario = ArtistaForm(request.POST, request.FILES)
         if formulario.is_valid():
-            artista = formulario.save()
+            artista = guardar_con_creador(formulario, request.user)
             messages.success(request, f'Artista "{artista.nombre_artistico}" creado correctamente.')
             return redirect('artista_listar')
     else:
@@ -646,6 +678,8 @@ def artista_crear(request):
     return render(request, 'gestion/crud/form.html', contexto)
 
 
+@login_required
+@permission_required('gestion.change_artista', raise_exception=True)
 def artista_editar(request, id):
     # Edita un artista existente (id entero recibido por la URL). El
     # formulario se rellena con sus datos (instance). Si el artista no existe,
@@ -653,6 +687,7 @@ def artista_editar(request, id):
     #
     # SQL equivalente: SELECT * FROM gestion_artista WHERE id = <id>;
     artista = get_object_or_404(Artista, id=id)
+    comprobar_propietario(request.user, artista)
     if request.method == 'POST':
         formulario = ArtistaForm(request.POST, request.FILES, instance=artista)
         if formulario.is_valid():
@@ -669,6 +704,8 @@ def artista_editar(request, id):
     return render(request, 'gestion/crud/form.html', contexto)
 
 
+@login_required
+@permission_required('gestion.delete_artista', raise_exception=True)
 def artista_eliminar(request, id):
     # Elimina un artista (id entero recibido por la URL). En GET pide
     # confirmación y avisa de lo que se borrará en cascada (sus actuaciones y
@@ -679,6 +716,7 @@ def artista_eliminar(request, id):
     #   SELECT * FROM gestion_artista WHERE id = <id>;
     #   DELETE FROM gestion_artista WHERE id = <id>;
     artista = get_object_or_404(Artista, id=id)
+    comprobar_propietario(request.user, artista)
     if request.method == 'POST':
         nombre = artista.nombre_artistico
         artista.delete()
@@ -700,6 +738,8 @@ def artista_eliminar(request, id):
 
 # ===================== CRUD DE PATROCINADORES =====================
 
+@login_required
+@permission_required('gestion.view_patrocinador', raise_exception=True)
 def patrocinador_listar(request):
     # Lista los patrocinadores con búsqueda avanzada por tres campos: nombre
     # (contiene), sector (contiene) y aportación mínima. Los filtros se
@@ -740,6 +780,8 @@ def patrocinador_listar(request):
     return render(request, 'gestion/crud/patrocinador_lista.html', contexto)
 
 
+@login_required
+@permission_required('gestion.add_patrocinador', raise_exception=True)
 def patrocinador_crear(request):
     # Crea un patrocinador. En GET muestra el formulario vacío; en POST valida
     # los datos y el logotipo (que llega en request.FILES), guarda y redirige
@@ -748,7 +790,7 @@ def patrocinador_crear(request):
     if request.method == 'POST':
         formulario = PatrocinadorForm(request.POST, request.FILES)
         if formulario.is_valid():
-            patrocinador = formulario.save()
+            patrocinador = guardar_con_creador(formulario, request.user)
             messages.success(request, f'Patrocinador "{patrocinador.nombre}" creado correctamente.')
             return redirect('patrocinador_listar')
     else:
@@ -761,6 +803,8 @@ def patrocinador_crear(request):
     return render(request, 'gestion/crud/form.html', contexto)
 
 
+@login_required
+@permission_required('gestion.change_patrocinador', raise_exception=True)
 def patrocinador_editar(request, id):
     # Edita un patrocinador existente (id entero recibido por la URL). El
     # formulario se rellena con sus datos (instance). Si el patrocinador no
@@ -768,6 +812,7 @@ def patrocinador_editar(request, id):
     #
     # SQL equivalente: SELECT * FROM gestion_patrocinador WHERE id = <id>;
     patrocinador = get_object_or_404(Patrocinador, id=id)
+    comprobar_propietario(request.user, patrocinador)
     if request.method == 'POST':
         formulario = PatrocinadorForm(request.POST, request.FILES, instance=patrocinador)
         if formulario.is_valid():
@@ -784,6 +829,8 @@ def patrocinador_editar(request, id):
     return render(request, 'gestion/crud/form.html', contexto)
 
 
+@login_required
+@permission_required('gestion.delete_patrocinador', raise_exception=True)
 def patrocinador_eliminar(request, id):
     # Elimina un patrocinador (id entero recibido por la URL). En GET pide
     # confirmación y avisa de que dejará de patrocinar sus festivales (los
@@ -795,6 +842,7 @@ def patrocinador_eliminar(request, id):
     #   DELETE FROM gestion_festival_patrocinadores WHERE patrocinador_id = <id>;
     #   DELETE FROM gestion_patrocinador WHERE id = <id>;
     patrocinador = get_object_or_404(Patrocinador, id=id)
+    comprobar_propietario(request.user, patrocinador)
     if request.method == 'POST':
         nombre = patrocinador.nombre
         patrocinador.delete()
@@ -815,6 +863,8 @@ def patrocinador_eliminar(request, id):
 
 # ===================== CRUD DE ASISTENTES =====================
 
+@login_required
+@permission_required('gestion.view_asistente', raise_exception=True)
 def asistente_listar(request):
     # Lista los asistentes con búsqueda avanzada por tres campos: nombre o
     # apellidos (contienen, con OR), email (contiene) y fecha de nacimiento
@@ -864,6 +914,8 @@ def asistente_listar(request):
     return render(request, 'gestion/crud/asistente_lista.html', contexto)
 
 
+@login_required
+@permission_required('gestion.add_asistente', raise_exception=True)
 def asistente_crear(request):
     # Crea un asistente. En GET muestra el formulario vacío; en POST valida
     # los datos, guarda y redirige a la lista con un mensaje. Si hay errores,
@@ -871,7 +923,7 @@ def asistente_crear(request):
     if request.method == 'POST':
         formulario = AsistenteForm(request.POST)
         if formulario.is_valid():
-            asistente = formulario.save()
+            asistente = guardar_con_creador(formulario, request.user)
             messages.success(
                 request, f'Asistente "{asistente.nombre} {asistente.apellidos}" creado correctamente.'
             )
@@ -886,6 +938,8 @@ def asistente_crear(request):
     return render(request, 'gestion/crud/form.html', contexto)
 
 
+@login_required
+@permission_required('gestion.change_asistente', raise_exception=True)
 def asistente_editar(request, id):
     # Edita un asistente existente (id entero recibido por la URL). El
     # formulario se rellena con sus datos (instance). Si el asistente no
@@ -893,6 +947,7 @@ def asistente_editar(request, id):
     #
     # SQL equivalente: SELECT * FROM gestion_asistente WHERE id = <id>;
     asistente = get_object_or_404(Asistente, id=id)
+    comprobar_propietario(request.user, asistente)
     if request.method == 'POST':
         formulario = AsistenteForm(request.POST, instance=asistente)
         if formulario.is_valid():
@@ -911,6 +966,8 @@ def asistente_editar(request, id):
     return render(request, 'gestion/crud/form.html', contexto)
 
 
+@login_required
+@permission_required('gestion.delete_asistente', raise_exception=True)
 def asistente_eliminar(request, id):
     # Elimina un asistente (id entero recibido por la URL). En GET pide
     # confirmación y avisa de lo que se borrará en cascada (su carnet y sus
@@ -921,6 +978,7 @@ def asistente_eliminar(request, id):
     #   SELECT * FROM gestion_asistente WHERE id = <id>;
     #   DELETE FROM gestion_asistente WHERE id = <id>;
     asistente = get_object_or_404(Asistente, id=id)
+    comprobar_propietario(request.user, asistente)
     if request.method == 'POST':
         nombre = f'{asistente.nombre} {asistente.apellidos}'
         asistente.delete()
@@ -941,6 +999,8 @@ def asistente_eliminar(request, id):
 
 # ===================== CRUD DE ESCENARIOS =====================
 
+@login_required
+@permission_required('gestion.view_escenario', raise_exception=True)
 def escenario_listar(request):
     # Lista los escenarios con búsqueda avanzada por tres campos: nombre
     # (contiene), tipos (uno o varios, con IN) y capacidad mínima. Los filtros
@@ -979,6 +1039,8 @@ def escenario_listar(request):
     return render(request, 'gestion/crud/escenario_lista.html', contexto)
 
 
+@login_required
+@permission_required('gestion.add_escenario', raise_exception=True)
 def escenario_crear(request):
     # Crea un escenario. En GET muestra el formulario vacío; en POST valida
     # los datos, guarda y redirige a la lista con un mensaje. Si hay errores,
@@ -986,7 +1048,7 @@ def escenario_crear(request):
     if request.method == 'POST':
         formulario = EscenarioForm(request.POST)
         if formulario.is_valid():
-            escenario = formulario.save()
+            escenario = guardar_con_creador(formulario, request.user)
             messages.success(request, f'Escenario "{escenario.nombre}" creado correctamente.')
             return redirect('escenario_listar')
     else:
@@ -999,6 +1061,8 @@ def escenario_crear(request):
     return render(request, 'gestion/crud/form.html', contexto)
 
 
+@login_required
+@permission_required('gestion.change_escenario', raise_exception=True)
 def escenario_editar(request, id):
     # Edita un escenario existente (id entero recibido por la URL). El
     # formulario se rellena con sus datos (instance). Si el escenario no
@@ -1006,6 +1070,7 @@ def escenario_editar(request, id):
     #
     # SQL equivalente: SELECT * FROM gestion_escenario WHERE id = <id>;
     escenario = get_object_or_404(Escenario, id=id)
+    comprobar_propietario(request.user, escenario)
     if request.method == 'POST':
         formulario = EscenarioForm(request.POST, instance=escenario)
         if formulario.is_valid():
@@ -1022,6 +1087,8 @@ def escenario_editar(request, id):
     return render(request, 'gestion/crud/form.html', contexto)
 
 
+@login_required
+@permission_required('gestion.delete_escenario', raise_exception=True)
 def escenario_eliminar(request, id):
     # Elimina un escenario (id entero recibido por la URL). En GET pide
     # confirmación y avisa de que sus actuaciones se quedarán sin escenario
@@ -1033,6 +1100,7 @@ def escenario_eliminar(request, id):
     #   UPDATE gestion_actuacion SET escenario_id = NULL WHERE escenario_id = <id>;
     #   DELETE FROM gestion_escenario WHERE id = <id>;
     escenario = get_object_or_404(Escenario, id=id)
+    comprobar_propietario(request.user, escenario)
     if request.method == 'POST':
         nombre = escenario.nombre
         escenario.delete()
@@ -1052,6 +1120,8 @@ def escenario_eliminar(request, id):
 
 # ===================== CRUD DE ENTRADAS =====================
 
+@login_required
+@permission_required('gestion.view_entrada', raise_exception=True)
 def entrada_listar(request):
     # Lista las entradas con búsqueda avanzada por tres campos: texto (código,
     # nombre o apellidos del asistente, con OR), precio máximo y si está
@@ -1092,6 +1162,8 @@ def entrada_listar(request):
     return render(request, 'gestion/crud/entrada_lista.html', contexto)
 
 
+@login_required
+@permission_required('gestion.add_entrada', raise_exception=True)
 def entrada_crear(request):
     # Crea una entrada. En GET muestra el formulario vacío; en POST valida los
     # datos, guarda y redirige a la lista con un mensaje. Si hay errores,
@@ -1099,7 +1171,7 @@ def entrada_crear(request):
     if request.method == 'POST':
         formulario = EntradaForm(request.POST)
         if formulario.is_valid():
-            entrada = formulario.save()
+            entrada = guardar_con_creador(formulario, request.user)
             messages.success(request, f'Entrada "{entrada.codigo}" creada correctamente.')
             return redirect('entrada_listar')
     else:
@@ -1112,6 +1184,8 @@ def entrada_crear(request):
     return render(request, 'gestion/crud/form.html', contexto)
 
 
+@login_required
+@permission_required('gestion.change_entrada', raise_exception=True)
 def entrada_editar(request, id):
     # Edita una entrada existente (id entero recibido por la URL). El
     # formulario se rellena con sus datos (instance). Si la entrada no existe,
@@ -1119,6 +1193,7 @@ def entrada_editar(request, id):
     #
     # SQL equivalente: SELECT * FROM gestion_entrada WHERE id = <id>;
     entrada = get_object_or_404(Entrada, id=id)
+    comprobar_propietario(request.user, entrada)
     if request.method == 'POST':
         formulario = EntradaForm(request.POST, instance=entrada)
         if formulario.is_valid():
@@ -1135,6 +1210,8 @@ def entrada_editar(request, id):
     return render(request, 'gestion/crud/form.html', contexto)
 
 
+@login_required
+@permission_required('gestion.delete_entrada', raise_exception=True)
 def entrada_eliminar(request, id):
     # Elimina una entrada (id entero recibido por la URL). En GET pide
     # confirmación; en POST la elimina y redirige a la lista. El asistente y
@@ -1144,6 +1221,7 @@ def entrada_eliminar(request, id):
     #   SELECT * FROM gestion_entrada WHERE id = <id>;
     #   DELETE FROM gestion_entrada WHERE id = <id>;
     entrada = get_object_or_404(Entrada, id=id)
+    comprobar_propietario(request.user, entrada)
     if request.method == 'POST':
         codigo = entrada.codigo
         entrada.delete()

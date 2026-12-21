@@ -2,6 +2,9 @@
     <ul>
         <li><a href="{% url 'index' %}">Inicio</a></li>
 
+        {% if user.is_authenticated %}
+
+        {% if perms.gestion.view_festival %}
         <li>
             <a href="{% url 'lista_festivales' %}">Festivales</a>
             <ul>
@@ -10,7 +13,9 @@
                 <li><a href="{% url 'festivales_por_anio' 2027 %}">Festivales de 2027</a></li>
             </ul>
         </li>
+        {% endif %}
 
+        {% if perms.gestion.view_artista %}
         <li>
             <a href="{% url 'top_artistas' %}">Artistas</a>
             <ul>
@@ -22,7 +27,9 @@
                 <li><a href="{% url 'artistas_por_genero' 'flamenco' %}">Flamenco</a></li>
             </ul>
         </li>
+        {% endif %}
 
+        {% if perms.gestion.view_entrada %}
         <li>
             <a href="{% url 'estadisticas_entradas' %}">Entradas</a>
             <ul>
@@ -31,23 +38,30 @@
                 <li><a href="{% url 'entradas_festival' 1 'general' %}">Entradas generales del festival 1</a></li>
             </ul>
         </li>
+        {% endif %}
 
+        {% if perms.gestion.view_escenario %}
         <li><a href="{% url 'actuaciones_sin_escenario' %}">Actuaciones sin escenario</a></li>
+        {% endif %}
+        {% if perms.gestion.view_asistente %}
         <li><a href="{% url 'lista_asistentes' %}">Asistentes</a></li>
-        {% if not user.is_authenticated %}
-        <li><a href="{% url 'login' %}">Iniciar sesión</a></li>
-        <li><a href="{% url 'registro' %}">Registrarse</a></li>
-        {% endif %}        <li>
-            <a href="{% url 'festival_listar' %}">Gestión</a>
+        {% endif %}
+
+        <li>
+            <a href="{% url 'index' %}">Gestión</a>
             <ul>
-                
-                <li><a href="{% url 'festival_listar' %}">Festivales</a></li>
-                <li><a href="{% url 'artista_listar' %}">Artistas</a></li>
-                <li><a href="{% url 'patrocinador_listar' %}">Patrocinadores</a></li>
-                <li><a href="{% url 'asistente_listar' %}">Asistentes</a></li>
-                <li><a href="{% url 'escenario_listar' %}">Escenarios</a></li>
-                <li><a href="{% url 'entrada_listar' %}">Entradas</a></li>
+                {% if perms.gestion.view_festival %}<li><a href="{% url 'festival_listar' %}">Festivales</a></li>{% endif %}
+                {% if perms.gestion.view_artista %}<li><a href="{% url 'artista_listar' %}">Artistas</a></li>{% endif %}
+                {% if perms.gestion.view_patrocinador %}<li><a href="{% url 'patrocinador_listar' %}">Patrocinadores</a></li>{% endif %}
+                {% if perms.gestion.view_asistente %}<li><a href="{% url 'asistente_listar' %}">Asistentes</a></li>{% endif %}
+                {% if perms.gestion.view_escenario %}<li><a href="{% url 'escenario_listar' %}">Escenarios</a></li>{% endif %}
+                {% if perms.gestion.view_entrada %}<li><a href="{% url 'entrada_listar' %}">Entradas</a></li>{% endif %}
             </ul>
         </li>
+
+        {% else %}
+        <li><a href="{% url 'login' %}">Iniciar sesión</a></li>
+        <li><a href="{% url 'registro' %}">Registrarse</a></li>
+        {% endif %}
     </ul>
 </nav>

@@ -7,6 +7,9 @@
 {% endblock %}
 
 {% block contenido %}
+{% if user.is_authenticated %}
+<div class="tarjeta"><p>Ya has iniciado sesión.</p></div>
+{% else %}
 {# novalidate: desactiva la validación del navegador para ver la de Django #}
 <form method="post" class="formulario" novalidate>
     {% csrf_token %}
@@ -25,4 +28,5 @@
         <a class="boton boton-secundario" href="{% url 'registro' %}">Crear cuenta</a>
     </div>
 </form>
+{% endif %}
 {% endblock %}
