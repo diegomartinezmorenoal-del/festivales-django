@@ -1,7 +1,9 @@
 from django.contrib import messages
+from django.contrib.auth.decorators import login_required, permission_required
 from django.http import Http404
 from django.db.models import Prefetch, Q, Count, Sum, Avg, Max, Min
 from django.shortcuts import render, redirect, get_object_or_404
+from .permisos import comprobar_propietario
 from .models import Festival, Actuacion, Entrada, Artista, Asistente, Patrocinador, Escenario
 from .forms import (
     FestivalForm, FestivalBuscarForm,
@@ -11,6 +13,16 @@ from .forms import (
     EscenarioForm, EscenarioBuscarForm,
     EntradaForm, EntradaBuscarForm,
 )
+
+def guardar_con_creador(formulario, usuario):
+    # Guarda el formulario anotando en el registro el usuario que lo crea.
+    # commit=False devuelve el objeto sin guardarlo para poder rellenar
+    # creado_por; después se guarda y se guardan las relaciones ManyToMany.
+    objeto = formulario.save(commit=False)
+    objeto.creado_por = usuario
+    objeto.save()
+    formulario.save_m2m()
+    return objeto
 def index(request):
     # Vista principal
     return render(request, 'gestion/index.html')
@@ -1144,3 +1156,6 @@ def entrada_eliminar(request, id):
         'volver': 'entrada_listar',
     }
     return render(request, 'gestion/crud/confirmar_eliminar.html', contexto)
+
+
+
