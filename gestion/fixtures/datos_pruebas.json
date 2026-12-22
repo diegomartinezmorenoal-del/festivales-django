@@ -1,5 +1,277 @@
 [
 {
+  "model": "auth.group",
+  "fields": {
+    "name": "Organizadores",
+    "permissions": [
+      [
+        "add_artista",
+        "gestion",
+        "artista"
+      ],
+      [
+        "change_artista",
+        "gestion",
+        "artista"
+      ],
+      [
+        "delete_artista",
+        "gestion",
+        "artista"
+      ],
+      [
+        "view_artista",
+        "gestion",
+        "artista"
+      ],
+      [
+        "add_asistente",
+        "gestion",
+        "asistente"
+      ],
+      [
+        "view_asistente",
+        "gestion",
+        "asistente"
+      ],
+      [
+        "add_entrada",
+        "gestion",
+        "entrada"
+      ],
+      [
+        "change_entrada",
+        "gestion",
+        "entrada"
+      ],
+      [
+        "delete_entrada",
+        "gestion",
+        "entrada"
+      ],
+      [
+        "view_entrada",
+        "gestion",
+        "entrada"
+      ],
+      [
+        "add_escenario",
+        "gestion",
+        "escenario"
+      ],
+      [
+        "change_escenario",
+        "gestion",
+        "escenario"
+      ],
+      [
+        "delete_escenario",
+        "gestion",
+        "escenario"
+      ],
+      [
+        "view_escenario",
+        "gestion",
+        "escenario"
+      ],
+      [
+        "add_festival",
+        "gestion",
+        "festival"
+      ],
+      [
+        "change_festival",
+        "gestion",
+        "festival"
+      ],
+      [
+        "delete_festival",
+        "gestion",
+        "festival"
+      ],
+      [
+        "view_festival",
+        "gestion",
+        "festival"
+      ],
+      [
+        "add_patrocinador",
+        "gestion",
+        "patrocinador"
+      ],
+      [
+        "change_patrocinador",
+        "gestion",
+        "patrocinador"
+      ],
+      [
+        "delete_patrocinador",
+        "gestion",
+        "patrocinador"
+      ],
+      [
+        "view_patrocinador",
+        "gestion",
+        "patrocinador"
+      ]
+    ]
+  }
+},
+{
+  "model": "auth.group",
+  "fields": {
+    "name": "Asistentes",
+    "permissions": [
+      [
+        "view_artista",
+        "gestion",
+        "artista"
+      ],
+      [
+        "change_asistente",
+        "gestion",
+        "asistente"
+      ],
+      [
+        "view_asistente",
+        "gestion",
+        "asistente"
+      ],
+      [
+        "add_entrada",
+        "gestion",
+        "entrada"
+      ],
+      [
+        "delete_entrada",
+        "gestion",
+        "entrada"
+      ],
+      [
+        "view_entrada",
+        "gestion",
+        "entrada"
+      ],
+      [
+        "view_escenario",
+        "gestion",
+        "escenario"
+      ],
+      [
+        "view_festival",
+        "gestion",
+        "festival"
+      ],
+      [
+        "view_patrocinador",
+        "gestion",
+        "patrocinador"
+      ]
+    ]
+  }
+},
+{
+  "model": "auth.user",
+  "fields": {
+    "password": "pbkdf2_sha256$1500000$vdZP7EOSnmabZK3x7R99RU$8XEjQEE4Hpk9JEkkxPZHDGaDURQqxz1xeAC0cyj4gZI=",
+    "last_login": null,
+    "is_superuser": true,
+    "username": "admin",
+    "first_name": "",
+    "last_name": "",
+    "email": "admin@festivales.local",
+    "is_staff": true,
+    "is_active": true,
+    "date_joined": "2026-12-21T22:31:27.326Z",
+    "groups": [],
+    "user_permissions": []
+  }
+},
+{
+  "model": "auth.user",
+  "fields": {
+    "password": "pbkdf2_sha256$1500000$mCVobrPEk0tHMONaTkqTel$Mwgh4X6drIYxkcq9zXHnO9jBWz58XRALL4iZpGgBjxQ=",
+    "last_login": null,
+    "is_superuser": false,
+    "username": "organizador1",
+    "first_name": "",
+    "last_name": "",
+    "email": "organizador1@festivales.local",
+    "is_staff": false,
+    "is_active": true,
+    "date_joined": "2026-12-21T22:31:27.594Z",
+    "groups": [
+      [
+        "Organizadores"
+      ]
+    ],
+    "user_permissions": []
+  }
+},
+{
+  "model": "auth.user",
+  "fields": {
+    "password": "pbkdf2_sha256$1500000$qG0eMzcCLWsCSa9BWUiYaE$FxsA0se9K+ZAscClof5aWnVuee0chv6YFfoa+XaJHWM=",
+    "last_login": null,
+    "is_superuser": false,
+    "username": "organizador2",
+    "first_name": "",
+    "last_name": "",
+    "email": "organizador2@festivales.local",
+    "is_staff": false,
+    "is_active": true,
+    "date_joined": "2026-12-21T22:31:27.859Z",
+    "groups": [
+      [
+        "Organizadores"
+      ]
+    ],
+    "user_permissions": []
+  }
+},
+{
+  "model": "auth.user",
+  "fields": {
+    "password": "pbkdf2_sha256$1500000$k50igfaGvPydYkGK59ToNB$50YQnhqCj0uS5B30uMs+cKCLyli9txCQoQ5q5j+yO+c=",
+    "last_login": null,
+    "is_superuser": false,
+    "username": "asistente1",
+    "first_name": "Lucía",
+    "last_name": "Pérez Gómez",
+    "email": "asistente1@festivales.local",
+    "is_staff": false,
+    "is_active": true,
+    "date_joined": "2026-12-21T22:31:28.133Z",
+    "groups": [
+      [
+        "Asistentes"
+      ]
+    ],
+    "user_permissions": []
+  }
+},
+{
+  "model": "auth.user",
+  "fields": {
+    "password": "pbkdf2_sha256$1500000$Tx5Dhvnnnvep10IzWG5eya$orAAtvIwH51VgHS9Bzlsp7jCXq/wIlW6hWiyJxkAivs=",
+    "last_login": null,
+    "is_superuser": false,
+    "username": "asistente2",
+    "first_name": "Pablo",
+    "last_name": "Ruiz Soto",
+    "email": "asistente2@festivales.local",
+    "is_staff": false,
+    "is_active": true,
+    "date_joined": "2026-12-21T22:31:28.414Z",
+    "groups": [
+      [
+        "Asistentes"
+      ]
+    ],
+    "user_permissions": []
+  }
+},
+{
   "model": "gestion.recinto",
   "pk": 1,
   "fields": {
@@ -139,7 +411,11 @@
     "cif": "A11111111",
     "aportacion": "15000.00",
     "sector": "Bebidas",
-    "web": "https://cervezasur.example.com"
+    "web": "https://cervezasur.example.com",
+    "logo": "",
+    "creado_por": [
+      "organizador1"
+    ]
   }
 },
 {
@@ -150,7 +426,11 @@
     "cif": "B22222222",
     "aportacion": "8000.00",
     "sector": "Telecomunicaciones",
-    "web": "https://teleandalucia.example.com"
+    "web": "https://teleandalucia.example.com",
+    "logo": "",
+    "creado_por": [
+      "organizador2"
+    ]
   }
 },
 {
@@ -161,7 +441,11 @@
     "cif": "P87769582",
     "aportacion": "1389.00",
     "sector": "Chapista",
-    "web": "http://www.banco.com/"
+    "web": "http://www.banco.com/",
+    "logo": "",
+    "creado_por": [
+      "organizador1"
+    ]
   }
 },
 {
@@ -172,7 +456,11 @@
     "cif": "B07507993",
     "aportacion": "11651.00",
     "sector": "Meteorólogo",
-    "web": "https://consultoria.es/"
+    "web": "https://consultoria.es/",
+    "logo": "",
+    "creado_por": [
+      "organizador2"
+    ]
   }
 },
 {
@@ -183,7 +471,11 @@
     "cif": "P65179075",
     "aportacion": "42395.00",
     "sector": "Auxiliar laico de las religión",
-    "web": "http://www.abilio.es/"
+    "web": "http://www.abilio.es/",
+    "logo": "",
+    "creado_por": [
+      "organizador1"
+    ]
   }
 },
 {
@@ -194,7 +486,11 @@
     "cif": "J82653011",
     "aportacion": "13253.00",
     "sector": "Operador de instalaciones de tratamiento de agua",
-    "web": "https://www.inmobiliaria.com/"
+    "web": "https://www.inmobiliaria.com/",
+    "logo": "",
+    "creado_por": [
+      "organizador2"
+    ]
   }
 },
 {
@@ -205,7 +501,11 @@
     "cif": "P64194464",
     "aportacion": "21530.00",
     "sector": "Ingeniero químico",
-    "web": "https://www.supermercados.net/"
+    "web": "https://www.supermercados.net/",
+    "logo": "",
+    "creado_por": [
+      "organizador1"
+    ]
   }
 },
 {
@@ -216,7 +516,11 @@
     "cif": "D80874416",
     "aportacion": "23404.00",
     "sector": "Profesional de la salud y la higiene laboral y amb",
-    "web": "http://rios.org/"
+    "web": "http://rios.org/",
+    "logo": "",
+    "creado_por": [
+      "organizador2"
+    ]
   }
 },
 {
@@ -227,7 +531,11 @@
     "cif": "F93439971",
     "aportacion": "46740.00",
     "sector": "Ensamblador de equipos eléctricos",
-    "web": "http://grupo.es/"
+    "web": "http://grupo.es/",
+    "logo": "",
+    "creado_por": [
+      "organizador1"
+    ]
   }
 },
 {
@@ -238,7 +546,11 @@
     "cif": "C88940531",
     "aportacion": "15978.00",
     "sector": "Ingeniero mecánico",
-    "web": "https://www.inversiones.com/"
+    "web": "https://www.inversiones.com/",
+    "logo": "",
+    "creado_por": [
+      "organizador2"
+    ]
   }
 },
 {
@@ -249,7 +561,11 @@
     "cif": "D00951932",
     "aportacion": "47521.00",
     "sector": "Mecánico y ajustador electricista",
-    "web": "https://alberola.com/"
+    "web": "https://alberola.com/",
+    "logo": "",
+    "creado_por": [
+      "organizador1"
+    ]
   }
 },
 {
@@ -260,7 +576,11 @@
     "cif": "F67773873",
     "aportacion": "12229.00",
     "sector": "Deshollinador",
-    "web": "https://www.hotel.es/"
+    "web": "https://www.hotel.es/",
+    "logo": "",
+    "creado_por": [
+      "organizador2"
+    ]
   }
 },
 {
@@ -273,7 +593,11 @@
     "fecha_fin": "2026-12-21",
     "aforo": 20000,
     "activo": true,
+    "cartel": "",
     "recinto": 1,
+    "creado_por": [
+      "organizador1"
+    ],
     "patrocinadores": [
       1,
       2
@@ -290,7 +614,11 @@
     "fecha_fin": "2027-01-19",
     "aforo": 50000,
     "activo": true,
+    "cartel": "",
     "recinto": 2,
+    "creado_por": [
+      "organizador2"
+    ],
     "patrocinadores": [
       1
     ]
@@ -306,7 +634,11 @@
     "fecha_fin": "2027-03-24",
     "aforo": 5801,
     "activo": true,
+    "cartel": "",
     "recinto": 3,
+    "creado_por": [
+      "organizador1"
+    ],
     "patrocinadores": [
       4,
       7
@@ -323,7 +655,11 @@
     "fecha_fin": "2026-12-23",
     "aforo": 539,
     "activo": true,
+    "cartel": "",
     "recinto": 4,
+    "creado_por": [
+      "organizador2"
+    ],
     "patrocinadores": [
       5
     ]
@@ -339,7 +675,11 @@
     "fecha_fin": "2027-02-03",
     "aforo": 4402,
     "activo": false,
+    "cartel": "",
     "recinto": 5,
+    "creado_por": [
+      "organizador1"
+    ],
     "patrocinadores": [
       10
     ]
@@ -355,7 +695,11 @@
     "fecha_fin": "2027-03-04",
     "aforo": 16070,
     "activo": true,
+    "cartel": "",
     "recinto": 6,
+    "creado_por": [
+      "organizador2"
+    ],
     "patrocinadores": [
       3,
       4,
@@ -373,7 +717,11 @@
     "fecha_fin": "2027-04-01",
     "aforo": 711,
     "activo": false,
+    "cartel": "",
     "recinto": 7,
+    "creado_por": [
+      "organizador1"
+    ],
     "patrocinadores": [
       9
     ]
@@ -389,7 +737,11 @@
     "fecha_fin": "2027-01-30",
     "aforo": 10670,
     "activo": false,
+    "cartel": "",
     "recinto": 8,
+    "creado_por": [
+      "organizador2"
+    ],
     "patrocinadores": [
       5,
       8
@@ -406,7 +758,11 @@
     "fecha_fin": "2027-04-04",
     "aforo": 2204,
     "activo": false,
+    "cartel": "",
     "recinto": 9,
+    "creado_por": [
+      "organizador1"
+    ],
     "patrocinadores": [
       5
     ]
@@ -422,7 +778,11 @@
     "fecha_fin": "2027-02-22",
     "aforo": 14732,
     "activo": true,
+    "cartel": "",
     "recinto": 10,
+    "creado_por": [
+      "organizador2"
+    ],
     "patrocinadores": [
       7,
       8
@@ -439,7 +799,11 @@
     "fecha_fin": "2027-02-02",
     "aforo": 45551,
     "activo": false,
+    "cartel": "",
     "recinto": 11,
+    "creado_por": [
+      "organizador1"
+    ],
     "patrocinadores": [
       3,
       7
@@ -456,7 +820,11 @@
     "fecha_fin": "2027-01-13",
     "aforo": 755,
     "activo": false,
+    "cartel": "",
     "recinto": 12,
+    "creado_por": [
+      "organizador2"
+    ],
     "patrocinadores": [
       3,
       5,
@@ -473,7 +841,12 @@
     "biografia": "",
     "email": "guadalquivires@example.com",
     "popularidad": 80,
-    "fecha_formacion": "2010-05-20"
+    "fecha_formacion": "2010-05-20",
+    "foto": "",
+    "dossier": "",
+    "creado_por": [
+      "organizador1"
+    ]
   }
 },
 {
@@ -485,7 +858,12 @@
     "biografia": "",
     "email": "djtriana@example.com",
     "popularidad": 90,
-    "fecha_formacion": "2015-03-10"
+    "fecha_formacion": "2015-03-10",
+    "foto": "",
+    "dossier": "",
+    "creado_por": [
+      "organizador2"
+    ]
   }
 },
 {
@@ -497,7 +875,12 @@
     "biografia": "",
     "email": "carmen@example.com",
     "popularidad": 70,
-    "fecha_formacion": "2008-09-01"
+    "fecha_formacion": "2008-09-01",
+    "foto": "",
+    "dossier": "",
+    "creado_por": [
+      "organizador1"
+    ]
   }
 },
 {
@@ -509,7 +892,12 @@
     "biografia": "Considera vez conseguir ex ningún nadie. Movimiento cerca martín campo práctica razón familia. Él juez van sector ahí.",
     "email": "lilia57@example.com",
     "popularidad": 78,
-    "fecha_formacion": "2011-04-19"
+    "fecha_formacion": "2011-04-19",
+    "foto": "",
+    "dossier": "",
+    "creado_por": [
+      "organizador2"
+    ]
   }
 },
 {
@@ -521,7 +909,12 @@
     "biografia": "Todas encontrar económico nuestra menor práctica. Solamente esfuerzo las mundial. Lejos quiere ciudad noche. Plaza tratamiento la dios deja.",
     "email": "jordi62@example.com",
     "popularidad": 42,
-    "fecha_formacion": "2010-08-10"
+    "fecha_formacion": "2010-08-10",
+    "foto": "",
+    "dossier": "",
+    "creado_por": [
+      "organizador1"
+    ]
   }
 },
 {
@@ -533,7 +926,12 @@
     "biografia": "Televisión joven o productos he salir. Habría líder nueva francia importantes. Estamos control llegar baja.",
     "email": "iris02@example.net",
     "popularidad": 5,
-    "fecha_formacion": "2013-01-13"
+    "fecha_formacion": "2013-01-13",
+    "foto": "",
+    "dossier": "",
+    "creado_por": [
+      "organizador2"
+    ]
   }
 },
 {
@@ -545,7 +943,12 @@
     "biografia": "Ve sólo mitad teatro nada. Mantener afirmó seguir son. Parecía uno uno equipo respuesta algún texto. Primer educación lenguaje todas número.",
     "email": "aurelia56@example.net",
     "popularidad": 6,
-    "fecha_formacion": "2001-01-17"
+    "fecha_formacion": "2001-01-17",
+    "foto": "",
+    "dossier": "",
+    "creado_por": [
+      "organizador1"
+    ]
   }
 },
 {
@@ -557,7 +960,12 @@
     "biografia": "Problemas esto días. Internacional días suerte jefe socialista acto. Has cultural ayuda tales van ni consumo.",
     "email": "alejandra79@example.org",
     "popularidad": 34,
-    "fecha_formacion": "2012-06-23"
+    "fecha_formacion": "2012-06-23",
+    "foto": "",
+    "dossier": "",
+    "creado_por": [
+      "organizador2"
+    ]
   }
 },
 {
@@ -569,7 +977,12 @@
     "biografia": "Cambio alto hubiera encontrar los europea sentido reunión.",
     "email": "graciano34@example.net",
     "popularidad": 87,
-    "fecha_formacion": "2012-02-20"
+    "fecha_formacion": "2012-02-20",
+    "foto": "",
+    "dossier": "",
+    "creado_por": [
+      "organizador1"
+    ]
   }
 },
 {
@@ -581,7 +994,12 @@
     "biografia": "Etapa hacer jóvenes. Éxito pesar interior mujeres puedo. Modelo pesar pueda toda aumento.",
     "email": "melania35@example.org",
     "popularidad": 41,
-    "fecha_formacion": "2014-11-13"
+    "fecha_formacion": "2014-11-13",
+    "foto": "",
+    "dossier": "",
+    "creado_por": [
+      "organizador2"
+    ]
   }
 },
 {
@@ -593,7 +1011,12 @@
     "biografia": "Ellos cuenta tampoco arriba. Mirada aun económico los sean derecha. Mi negro hubiera política expresión mismo ocasiones.",
     "email": "lopezpalmira@example.org",
     "popularidad": 26,
-    "fecha_formacion": "2013-10-12"
+    "fecha_formacion": "2013-10-12",
+    "foto": "",
+    "dossier": "",
+    "creado_por": [
+      "organizador1"
+    ]
   }
 },
 {
@@ -605,7 +1028,12 @@
     "biografia": "Ayer bueno comercio línea. Decía aun segunda poder juan capacidad igual. Resultado cuadro construcción decisión número también.",
     "email": "juan-carlosbautista@example.org",
     "popularidad": 43,
-    "fecha_formacion": "1999-04-21"
+    "fecha_formacion": "1999-04-21",
+    "foto": "",
+    "dossier": "",
+    "creado_por": [
+      "organizador2"
+    ]
   }
 },
 {
@@ -617,7 +1045,12 @@
     "biografia": "Eran expresión armas políticas francia nuestros plazo. Carta quiere quiero ha. Diferentes algunos hace decisión ahí modelo cinco.",
     "email": "lelias@example.org",
     "popularidad": 44,
-    "fecha_formacion": "2001-08-01"
+    "fecha_formacion": "2001-08-01",
+    "foto": "",
+    "dossier": "",
+    "creado_por": [
+      "organizador1"
+    ]
   }
 },
 {
@@ -784,7 +1217,10 @@
     "tipo": "principal",
     "capacidad": 15000,
     "techado": false,
-    "festival": 1
+    "festival": 1,
+    "creado_por": [
+      "organizador1"
+    ]
   }
 },
 {
@@ -795,7 +1231,10 @@
     "tipo": "carpa",
     "capacidad": 3000,
     "techado": true,
-    "festival": 1
+    "festival": 1,
+    "creado_por": [
+      "organizador1"
+    ]
   }
 },
 {
@@ -806,7 +1245,10 @@
     "tipo": "principal",
     "capacidad": 40000,
     "techado": false,
-    "festival": 2
+    "festival": 2,
+    "creado_por": [
+      "organizador2"
+    ]
   }
 },
 {
@@ -817,7 +1259,10 @@
     "tipo": "carpa",
     "capacidad": 16588,
     "techado": false,
-    "festival": 3
+    "festival": 3,
+    "creado_por": [
+      "organizador1"
+    ]
   }
 },
 {
@@ -828,7 +1273,10 @@
     "tipo": "principal",
     "capacidad": 12153,
     "techado": true,
-    "festival": 3
+    "festival": 3,
+    "creado_por": [
+      "organizador1"
+    ]
   }
 },
 {
@@ -839,7 +1287,10 @@
     "tipo": "secundario",
     "capacidad": 17325,
     "techado": true,
-    "festival": 6
+    "festival": 6,
+    "creado_por": [
+      "organizador2"
+    ]
   }
 },
 {
@@ -850,7 +1301,10 @@
     "tipo": "principal",
     "capacidad": 11660,
     "techado": false,
-    "festival": 8
+    "festival": 8,
+    "creado_por": [
+      "organizador2"
+    ]
   }
 },
 {
@@ -861,7 +1315,10 @@
     "tipo": "principal",
     "capacidad": 18714,
     "techado": true,
-    "festival": 7
+    "festival": 7,
+    "creado_por": [
+      "organizador1"
+    ]
   }
 },
 {
@@ -872,7 +1329,10 @@
     "tipo": "carpa",
     "capacidad": 8335,
     "techado": false,
-    "festival": 6
+    "festival": 6,
+    "creado_por": [
+      "organizador2"
+    ]
   }
 },
 {
@@ -883,7 +1343,10 @@
     "tipo": "secundario",
     "capacidad": 14292,
     "techado": false,
-    "festival": 4
+    "festival": 4,
+    "creado_por": [
+      "organizador2"
+    ]
   }
 },
 {
@@ -894,7 +1357,10 @@
     "tipo": "principal",
     "capacidad": 13640,
     "techado": true,
-    "festival": 3
+    "festival": 3,
+    "creado_por": [
+      "organizador1"
+    ]
   }
 },
 {
@@ -905,7 +1371,10 @@
     "tipo": "principal",
     "capacidad": 13687,
     "techado": true,
-    "festival": 7
+    "festival": 7,
+    "creado_por": [
+      "organizador1"
+    ]
   }
 },
 {
@@ -916,7 +1385,10 @@
     "tipo": "principal",
     "capacidad": 17263,
     "techado": false,
-    "festival": 4
+    "festival": 4,
+    "creado_por": [
+      "organizador2"
+    ]
   }
 },
 {
@@ -1094,9 +1566,15 @@
   "fields": {
     "nombre": "Lucía",
     "apellidos": "Pérez Gómez",
-    "email": "lucia@example.com",
+    "email": "asistente1@festivales.local",
     "fecha_nacimiento": "1998-04-12",
     "telefono": "600111222",
+    "usuario": [
+      "asistente1"
+    ],
+    "creado_por": [
+      "asistente1"
+    ],
     "artistas_favoritos": [
       1,
       2
@@ -1109,9 +1587,15 @@
   "fields": {
     "nombre": "Pablo",
     "apellidos": "Ruiz Soto",
-    "email": "pablo@example.com",
+    "email": "asistente2@festivales.local",
     "fecha_nacimiento": "1995-11-03",
     "telefono": "",
+    "usuario": [
+      "asistente2"
+    ],
+    "creado_por": [
+      "asistente2"
+    ],
     "artistas_favoritos": [
       3
     ]
@@ -1126,6 +1610,10 @@
     "email": "tejedormaxi@example.com",
     "fecha_nacimiento": "1966-11-08",
     "telefono": "694153108",
+    "usuario": null,
+    "creado_por": [
+      "organizador1"
+    ],
     "artistas_favoritos": [
       4,
       13
@@ -1141,6 +1629,10 @@
     "email": "nicanor29@example.org",
     "fecha_nacimiento": "2002-04-02",
     "telefono": "611723756",
+    "usuario": null,
+    "creado_por": [
+      "organizador1"
+    ],
     "artistas_favoritos": [
       6,
       11,
@@ -1157,6 +1649,10 @@
     "email": "contrerasadora@example.com",
     "fecha_nacimiento": "1969-08-07",
     "telefono": "691947159",
+    "usuario": null,
+    "creado_por": [
+      "organizador1"
+    ],
     "artistas_favoritos": [
       9
     ]
@@ -1171,6 +1667,10 @@
     "email": "jcoloma@example.org",
     "fecha_nacimiento": "1956-03-23",
     "telefono": "610777021",
+    "usuario": null,
+    "creado_por": [
+      "organizador1"
+    ],
     "artistas_favoritos": [
       4,
       12
@@ -1186,6 +1686,10 @@
     "email": "amayasancho@example.com",
     "fecha_nacimiento": "1958-12-26",
     "telefono": "643821753",
+    "usuario": null,
+    "creado_por": [
+      "organizador1"
+    ],
     "artistas_favoritos": [
       5,
       10
@@ -1201,6 +1705,10 @@
     "email": "araceli80@example.net",
     "fecha_nacimiento": "1979-04-25",
     "telefono": "685479771",
+    "usuario": null,
+    "creado_por": [
+      "organizador1"
+    ],
     "artistas_favoritos": [
       5
     ]
@@ -1215,6 +1723,10 @@
     "email": "marquesursula@example.org",
     "fecha_nacimiento": "1989-02-09",
     "telefono": "692224543",
+    "usuario": null,
+    "creado_por": [
+      "organizador1"
+    ],
     "artistas_favoritos": [
       7,
       8,
@@ -1231,6 +1743,10 @@
     "email": "isidora01@example.net",
     "fecha_nacimiento": "1974-06-25",
     "telefono": "617991234",
+    "usuario": null,
+    "creado_por": [
+      "organizador1"
+    ],
     "artistas_favoritos": [
       8
     ]
@@ -1245,6 +1761,10 @@
     "email": "martimaria-jose@example.org",
     "fecha_nacimiento": "1988-02-18",
     "telefono": "645523534",
+    "usuario": null,
+    "creado_por": [
+      "organizador1"
+    ],
     "artistas_favoritos": [
       7,
       8,
@@ -1261,6 +1781,10 @@
     "email": "blazquezximena@example.com",
     "fecha_nacimiento": "1975-06-20",
     "telefono": "631468735",
+    "usuario": null,
+    "creado_por": [
+      "organizador1"
+    ],
     "artistas_favoritos": [
       6,
       8,
@@ -1410,7 +1934,10 @@
     "fecha_compra": "2026-10-20T08:58:04.734Z",
     "usada": false,
     "asistente": 1,
-    "festival": 1
+    "festival": 1,
+    "creado_por": [
+      "asistente1"
+    ]
   }
 },
 {
@@ -1422,8 +1949,11 @@
     "codigo": "ENT-0002",
     "fecha_compra": "2026-10-20T08:58:04.737Z",
     "usada": false,
-    "asistente": 2,
-    "festival": 1
+    "asistente": 1,
+    "festival": 1,
+    "creado_por": [
+      "asistente1"
+    ]
   }
 },
 {
@@ -1436,7 +1966,10 @@
     "fecha_compra": "2026-10-20T08:58:04.739Z",
     "usada": false,
     "asistente": 1,
-    "festival": 2
+    "festival": 2,
+    "creado_por": [
+      "asistente1"
+    ]
   }
 },
 {
@@ -1448,8 +1981,11 @@
     "codigo": "ENT-04736607",
     "fecha_compra": "2026-10-20T11:41:53.499Z",
     "usada": false,
-    "asistente": 9,
-    "festival": 5
+    "asistente": 1,
+    "festival": 5,
+    "creado_por": [
+      "asistente1"
+    ]
   }
 },
 {
@@ -1461,8 +1997,11 @@
     "codigo": "ENT-04132047",
     "fecha_compra": "2026-10-20T11:41:53.502Z",
     "usada": false,
-    "asistente": 5,
-    "festival": 8
+    "asistente": 2,
+    "festival": 8,
+    "creado_por": [
+      "asistente2"
+    ]
   }
 },
 {
@@ -1474,8 +2013,11 @@
     "codigo": "ENT-31172489",
     "fecha_compra": "2026-10-20T11:41:53.504Z",
     "usada": true,
-    "asistente": 4,
-    "festival": 12
+    "asistente": 2,
+    "festival": 12,
+    "creado_por": [
+      "asistente2"
+    ]
   }
 },
 {
@@ -1487,8 +2029,11 @@
     "codigo": "ENT-64632603",
     "fecha_compra": "2026-10-20T11:41:53.506Z",
     "usada": true,
-    "asistente": 8,
-    "festival": 12
+    "asistente": 2,
+    "festival": 12,
+    "creado_por": [
+      "asistente2"
+    ]
   }
 },
 {
@@ -1500,8 +2045,11 @@
     "codigo": "ENT-97993774",
     "fecha_compra": "2026-10-20T11:41:53.507Z",
     "usada": true,
-    "asistente": 6,
-    "festival": 8
+    "asistente": 2,
+    "festival": 8,
+    "creado_por": [
+      "asistente2"
+    ]
   }
 },
 {
@@ -1514,7 +2062,10 @@
     "fecha_compra": "2026-10-20T11:41:53.509Z",
     "usada": true,
     "asistente": 12,
-    "festival": 12
+    "festival": 12,
+    "creado_por": [
+      "organizador2"
+    ]
   }
 },
 {
@@ -1527,7 +2078,10 @@
     "fecha_compra": "2026-10-20T11:41:53.511Z",
     "usada": false,
     "asistente": 4,
-    "festival": 7
+    "festival": 7,
+    "creado_por": [
+      "organizador1"
+    ]
   }
 },
 {
@@ -1540,7 +2094,10 @@
     "fecha_compra": "2026-10-20T11:41:53.513Z",
     "usada": false,
     "asistente": 12,
-    "festival": 7
+    "festival": 7,
+    "creado_por": [
+      "organizador1"
+    ]
   }
 },
 {
@@ -1553,7 +2110,10 @@
     "fecha_compra": "2026-10-20T11:41:53.515Z",
     "usada": false,
     "asistente": 12,
-    "festival": 8
+    "festival": 8,
+    "creado_por": [
+      "organizador2"
+    ]
   }
 },
 {
@@ -1566,7 +2126,36 @@
     "fecha_compra": "2026-10-20T11:41:53.516Z",
     "usada": false,
     "asistente": 11,
-    "festival": 11
+    "festival": 11,
+    "creado_por": [
+      "organizador1"
+    ]
+  }
+},
+{
+  "model": "gestion.organizador",
+  "pk": 1,
+  "fields": {
+    "usuario": [
+      "organizador1"
+    ],
+    "empresa": "Sonidos del Sur S.L.",
+    "cif": "B41234567",
+    "telefono": "600111222",
+    "fecha_alta": "2026-12-21T22:31:28.131Z"
+  }
+},
+{
+  "model": "gestion.organizador",
+  "pk": 2,
+  "fields": {
+    "usuario": [
+      "organizador2"
+    ],
+    "empresa": "Eventos Norte S.A.",
+    "cif": "A48765432",
+    "telefono": "600333444",
+    "fecha_alta": "2026-12-21T22:31:28.132Z"
   }
 }
 ]
