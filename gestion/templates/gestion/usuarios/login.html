@@ -27,6 +27,7 @@
         <button type="submit" class="boton">Entrar</button>
         <a class="boton boton-secundario" href="{% url 'registro' %}">Crear cuenta</a>
     </div>
+    <p><a href="{% url 'password_reset' %}">¿Has olvidado tu contraseña?</a></p>
 </form>
 {% endif %}
 {% endblock %}
