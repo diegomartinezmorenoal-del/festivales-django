@@ -1,0 +1,25 @@
+{% extends 'gestion/base.html' %}
+
+{% block titulo %}Crear cuenta{% endblock %}
+
+{% block cabecera %}
+<h1>Crear cuenta</h1>
+{% endblock %}
+
+{% block contenido %}
+{% if user.is_authenticated %}
+<div class="tarjeta"><p>Ya has iniciado sesión.</p></div>
+{% else %}
+<div class="tarjeta">
+    <h2>Soy organizador</h2>
+    <p>Gestiono festivales: creo festivales, escenarios, artistas y patrocinadores, y controlo las entradas de mis festivales.</p>
+    <p><a class="boton" href="{% url 'registro_organizador' %}">Registrarme como organizador</a></p>
+</div>
+
+<div class="tarjeta">
+    <h2>Soy asistente</h2>
+    <p>Voy a festivales: consulto los festivales y artistas, compro mis entradas y gestiono mi perfil.</p>
+    <p><a class="boton" href="{% url 'registro_asistente' %}">Registrarme como asistente</a></p>
+</div>
+{% endif %}
+{% endblock %}

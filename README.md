@@ -20,6 +20,9 @@ Plataforma web para la **gestión de festivales de música**. Permite administra
 14. [Páginas de error y modo producción](#14-páginas-de-error-y-modo-producción)
 15. [Cómo probar el proyecto](#15-cómo-probar-el-proyecto)
 16. [Código no visto en clase (URLs y vistas)](#16-código-no-visto-en-clase-urls-y-vistas)
+17. [Plantillas, herencia y archivos estáticos](#17-plantillas-herencia-y-archivos-estáticos)
+18. [Usuarios, login y permisos](#18-usuarios-login-y-permisos)
+19. [Código no visto en clase (usuarios, login y permisos)](#19-código-no-visto-en-clase-usuarios-login-y-permisos)
 
 ---
 
@@ -83,6 +86,16 @@ La aplicación `gestion` está registrada en `INSTALLED_APPS` dentro de `festiva
 | `url_asistentes` | URL 10: lista de asistentes. |
 | `errores_personalizados` | Páginas de error 400, 403, 404 y 500. |
 | `produccion_fixtures` | Modo producción y fixture de pruebas. |
+| `CRUD` | Tarea de los CRUD. Reúne las ramas `crud_festival`, `crud_artista`, `crud_patrocinador`, `crud_asistente`, `crud_escenario` y `crud_entrada`. |
+| `Usuarios` | Tarea de usuarios, login y permisos. Reúne las ramas de abajo. |
+| `usuarios_base` | Modelo `Organizador`, campo `creado_por`, grupos de permisos. |
+| `usuarios_registro` | Registro de organizadores y asistentes con validaciones. |
+| `usuarios_login` | Login, logout y variables de sesión en la cabecera. |
+| `usuarios_permisos` | Permisos y login en cada vista, y usuario creador. |
+| `usuarios_plantillas` | Permisos en cada plantilla. |
+| `usuarios_filtros` | Desplegables y búsquedas que dependen del usuario. |
+| `usuarios_password` | Reinicio de contraseña. |
+| `usuarios_fixture` | Fixture con grupos, permisos y usuarios, y README. |
 
 Cada rama de URL se fusionó en `Vistas`, y `Vistas` se fusionó en `main` al terminar.
 
@@ -688,9 +701,9 @@ python3 manage.py loaddata gestion/fixtures/datos_pruebas.json
 python3 manage.py runserver
 ```
 
-Abrir `http://127.0.0.1:8000/`. El index enlaza las 10 URLs.
+Abrir `http://127.0.0.1:8000/`. Ahora hay que iniciar sesión para ver las páginas: los usuarios de prueba están en la [sección 18.2](#182-usuarios-de-prueba). El index enlaza las 10 URLs.
 
-El fixture `datos_pruebas.json` contiene datos de todos los modelos y varias actuaciones sin escenario, para que la URL 9 muestre resultados. Debe cargarse en una base de datos vacía (recién migrada). Si ya hay datos, borrar `db.sqlite3` y repetir `migrate`.
+El fixture `datos_pruebas.json` contiene los grupos de permisos con sus permisos, los usuarios de prueba, datos de todos los modelos y varias actuaciones sin escenario, para que la URL 9 muestre resultados. Debe cargarse en una base de datos vacía (recién migrada). Si ya hay datos, borrar `db.sqlite3` y repetir `migrate`.
 
 ---
 
@@ -877,3 +890,234 @@ Para producción real se usaría un servidor web (como Nginx) o la librería `wh
 | `.menu li:hover > ul { display: block; }` | Muestra el submenú al pasar el ratón por encima del elemento. |
 | `position: absolute` y `position: fixed` | Colocan un elemento en un punto concreto: relativo a su elemento padre (submenús) o a la ventana (botón "Subir"). |
 | `.fila-impar { ... }` | Color de las filas alternas de las tablas; la clase la reparte el tag `{% cycle %}`. |
+
+---
+
+## 18. Usuarios, login y permisos
+
+La aplicación tiene **dos tipos de usuario** claramente diferenciados, además del administrador. Se usa el sistema que trae Django (usuarios, grupos y permisos), sin cambiar el modelo `User`. El tipo de usuario lo da el **grupo** al que pertenece: `Organizadores` o `Asistentes`.
+
+### 18.1 Tipos de usuario y a qué puede acceder cada uno
+
+| | Organizador | Asistente |
+|---|---|---|
+| Qué es | Quien gestiona festivales | Quien compra entradas |
+| Datos al registrarse | Empresa, CIF y teléfono (modelo `Organizador`) | Nombre, apellidos, fecha de nacimiento y teléfono (modelo `Asistente`) |
+| Grupo de permisos | `Organizadores` (22 permisos) | `Asistentes` (9 permisos) |
+| Se ve en la cabecera como | El nombre de su empresa | Su nombre completo |
+
+**Qué puede hacer cada uno con cada modelo:**
+
+| Modelo | Organizador | Asistente |
+|---|---|---|
+| Festivales | Crear, ver, editar y eliminar **los suyos** | Solo ver (todos) |
+| Escenarios | Crear, ver, editar y eliminar **los suyos**, solo en sus festivales | Solo ver |
+| Artistas | Crear, ver, editar y eliminar **los suyos** | Solo ver |
+| Patrocinadores | Crear, ver, editar y eliminar **los suyos** | Solo ver |
+| Entradas | Crear, ver, editar y eliminar las **de sus festivales** | Comprar (crear) **solo a su nombre**, ver y cancelar (eliminar) **las suyas**. No puede editar |
+| Asistentes | Crear y ver (los que ha creado y los que tienen entradas de sus festivales). No puede editar ni eliminar | Ver y editar **solo su propio perfil** |
+| Páginas de consulta (URLs 2 a 10) | Puede verlas con sesión iniciada | Puede verlas con sesión iniciada |
+| Panel de administración `/admin/` | Sin acceso | Sin acceso |
+
+El **administrador** (superusuario) puede hacerlo todo, también en las vistas de la aplicación, y gestiona los datos desde `/admin/`.
+
+Una persona **sin sesión iniciada** solo puede ver el inicio, el login, el registro y el reinicio de contraseña. Cualquier otra dirección la lleva al login (`/login/?next=...`) y, tras entrar, la devuelve a la página que quería ver.
+
+Si un usuario con sesión intenta algo para lo que no tiene permiso (por ejemplo, un asistente que escribe en la barra de direcciones `/crud/festivales/nuevo/`, o un organizador que edita un festival de otro), ve la página de error **403**.
+
+### 18.2 Usuarios de prueba
+
+El fixture `datos_pruebas.json` los crea. La contraseña de todos es `Festivales2026*`.
+
+| Usuario | Tipo | Detalle |
+|---|---|---|
+| `admin` | Administrador | Acceso a `/admin/` |
+| `organizador1` | Organizador | Sonidos del Sur S.L. Tiene 6 festivales |
+| `organizador2` | Organizador | Eventos Norte S.A. Tiene los otros 6 festivales |
+| `asistente1` | Asistente | Tiene 4 entradas |
+| `asistente2` | Asistente | Tiene 4 entradas |
+
+**Importante:** el fixture carga también los **grupos de permisos y sus permisos**. Sin ellos los usuarios no tendrían permisos y la aplicación no funcionaría. Se carga en una base de datos recién migrada:
+
+```bash
+python3 manage.py migrate
+python3 manage.py loaddata gestion/fixtures/datos_pruebas.json
+```
+
+Cargarlo dos veces no duplica grupos ni usuarios, porque se identifican por su nombre (claves naturales).
+
+El comando `python3 manage.py crear_grupos` crea los mismos grupos con sus permisos. Solo hace falta si no se ha cargado el fixture; el registro de usuarios lo ejecuta solo si los grupos no existen.
+
+### 18.3 Cómo se cumple cada requisito
+
+| Requisito | Dónde está |
+|---|---|
+| Dos tipos de usuario | Grupos `Organizadores` y `Asistentes` (`gestion/management/commands/crear_grupos.py`) |
+| Permisos y login en cada vista | Decoradores `@login_required` y `@permission_required` en `gestion/views.py`. El control de propietario, con `comprobar_propietario` (`gestion/permisos.py`) |
+| Permisos y login en cada plantilla | `{% if user.is_authenticated %}` y `{% if perms.gestion.add_festival %}` en el menú, el inicio, las listas, las filas y los formularios. El filtro `puede_modificar` (`gestion/templatetags/permisos_tags.py`) |
+| 4 variables en la sesión | `nombre_mostrar`, `rol`, `email` y `hora_login`. Se guardan en `guardar_datos_sesion` (`gestion/views_usuarios.py`), se ven siempre en la cabecera y `logout()` las borra |
+| Registro de cada tipo con validaciones | `RegistroOrganizadorForm` y `RegistroAsistenteForm` (`gestion/forms.py`). Cada tipo recibe su grupo y su perfil |
+| Login y logout | `/login/` y `/logout/` (`LoginForm` y `gestion/views_usuarios.py`) |
+| Select que cambia según el usuario | Ver 18.5 |
+| El usuario que crea queda guardado | Campo `creado_por` en 6 modelos. La función `guardar_con_creador` lo rellena con `request.user` en todas las vistas de crear |
+| Búsqueda filtrada por el usuario | Ver 18.5 |
+| Reinicio de contraseña | Ver 18.6 |
+
+### 18.4 Registro: validaciones
+
+Los dos formularios comparten estas validaciones (clase `RegistroBaseForm`):
+
+| Campo | Validación |
+|---|---|
+| Nombre de usuario | Mínimo 4 caracteres; solo letras, números y `. _ -`; no repetido (sin distinguir mayúsculas) |
+| Email | Se guarda en minúsculas; no puede estar ya registrado como usuario ni como asistente |
+| Contraseña | Las dos coinciden y cumplen los validadores de Django (mínimo 8 caracteres, no común, no solo números, no parecida al usuario) |
+
+Cada tipo añade las suyas:
+
+| Tipo | Campo | Validación |
+|---|---|---|
+| Organizador | Empresa | Mínimo 3 caracteres |
+| Organizador | CIF | Formato letra + 7 números + número o letra final; no repetido |
+| Organizador | Teléfono | Opcional; de 9 a 14 números, con `+` opcional |
+| Asistente | Nombre y apellidos | Mínimo 2 caracteres; solo letras, espacios y guiones |
+| Asistente | Fecha de nacimiento | No puede ser futura; mínimo 16 años |
+| Asistente | Teléfono | Opcional; de 9 a 14 números, con `+` opcional |
+
+En el **login** se comprueba que el usuario no tenga espacios y que usuario y contraseña sean correctos. El mensaje de error es el mismo si falla uno u otro, para no revelar si el usuario existe.
+
+### 18.5 Qué ve cada usuario: desplegables y búsquedas
+
+Las funciones de `gestion/permisos.py` devuelven los datos ya filtrados según el usuario.
+
+**Desplegables (ManyToOne y ManyToMany) que cambian según el usuario:**
+
+| Formulario | Campo | Qué se ve |
+|---|---|---|
+| Entrada | Asistente (ManyToOne) | El asistente solo se ve a sí mismo, sin opción vacía. El organizador y el administrador ven todos |
+| Entrada | Festival (ManyToOne) | El organizador solo ve sus festivales |
+| Escenario | Festival (ManyToOne) | El organizador solo ve sus festivales |
+| Festival | Patrocinadores (ManyToMany) | El organizador solo ve los patrocinadores que creó |
+
+Los formularios reciben `usuario=request.user` y cambian el `queryset` del campo en su `__init__`. Aunque alguien manipule el formulario enviado, Django rechaza una opción que no está en el `queryset`.
+
+**Búsquedas filtradas por el usuario:**
+
+| Listado | Organizador ve | Asistente ve |
+|---|---|---|
+| Festivales, artistas, patrocinadores, escenarios | Solo los suyos | Todos |
+| Entradas | Las de sus festivales | Solo las suyas |
+| Asistentes | Los que creó y los que compraron entradas de sus festivales | Solo su perfil |
+
+Los filtros del buscador (nombre, fecha, estado...) se aplican **encima** de este filtro, así que nunca devuelven datos de otro usuario. Lo mismo ocurre con las entradas y asistentes que muestran las URLs 3, 5, 8 y 10.
+
+### 18.6 Reinicio de contraseña
+
+| Dirección | Qué hace |
+|---|---|
+| `/password/reset/` | Pide el email |
+| `/password/reset/enviado/` | Avisa de que se ha enviado el correo |
+| `/password/reset/<uidb64>/<token>/` | Enlace del correo: formulario de la contraseña nueva |
+| `/password/reset/completado/` | Confirma el cambio |
+
+Como en local no se pueden enviar correos, en `festivales/settings.py` el ajuste `MAILERS` usa un backend que **escribe el correo en la terminal** donde funciona `runserver`. Ahí aparece el enlace de recuperación, que se copia y se abre en el navegador.
+
+El backend de consola de Django escribe el correo codificado y **parte el enlace en dos líneas**, con un `=` al final, lo que lo rompe al copiarlo. Por eso el proyecto usa uno propio (`gestion/correo.py`) que imprime el correo tal cual.
+
+Cómo probarlo:
+
+1. Abrir `/login/` y pulsar "¿Has olvidado tu contraseña?".
+2. Escribir el email de un usuario (por ejemplo `asistente1@festivales.local`).
+3. Copiar el enlace que aparece en la terminal de `runserver` y abrirlo.
+4. Escribir la contraseña nueva. Se validan las mismas reglas que en el registro.
+
+El enlace solo sirve una vez. Si el email no existe, la respuesta es la misma pero no se envía nada, para no revelar qué emails existen.
+
+---
+
+## 19. Código no visto en clase (usuarios, login y permisos)
+
+### Modelos, grupos y comandos
+
+| Elemento | Explicación |
+|---|---|
+| `settings.AUTH_USER_MODEL` | Nombre del modelo de usuario del proyecto. Se usa en las relaciones para no escribir `User` a mano. |
+| `editable=False` | El campo no sale en los formularios ni en el admin. `creado_por` se rellena solo desde la vista. |
+| `on_delete=models.SET_NULL` | Si se borra el usuario, el registro se conserva y el campo queda vacío. Necesita `null=True`. |
+| `related_name="+"` | No crea la relación inversa. |
+| `Group` y `Permission` | Modelos de Django: un grupo reúne permisos y los usuarios del grupo los heredan. Cada modelo tiene 4 permisos: `add_`, `change_`, `delete_` y `view_`. |
+| `BaseCommand` | Clase para crear comandos propios; el código va en `handle`. |
+| `get_or_create` | Busca el grupo y lo crea si no existe, así el comando se puede repetir. |
+| `grupo.permissions.set(lista)` | Sustituye los permisos del grupo por los indicados. |
+| `content_type__app_label` | Filtro que atraviesa la relación con `ContentType` para buscar los permisos de la app `gestion`. |
+
+### Registro
+
+| Elemento | Explicación |
+|---|---|
+| `forms.Form` (frente a `ModelForm`) | Formulario sin modelo asociado. Aquí un solo formulario crea un `User` y su perfil. |
+| Herencia entre formularios | `RegistroOrganizadorForm` y `RegistroAsistenteForm` heredan los campos y validaciones de `RegistroBaseForm`. |
+| `field_order` | Lista que fija el orden de los campos cuando se hereda. |
+| `PasswordInput` | Widget que oculta lo que se escribe. |
+| `SelectDateWidget` | Widget que muestra la fecha como tres desplegables (día, mes y año). |
+| `User.objects.create_user` | Crea el usuario cifrando la contraseña. |
+| `validate_password` | Aplica los validadores de `AUTH_PASSWORD_VALIDATORS`. |
+| `usuario.groups.add(grupo)` | Mete al usuario en un grupo. |
+| `call_command('crear_grupos')` | Ejecuta un comando de Django desde el código. |
+| `@transaction.atomic` | Si algo falla al guardar, no se guarda nada a medias. |
+| `__iexact` | Compara sin distinguir mayúsculas de minúsculas. |
+| `add_error` | Añade un error a un campo concreto desde `clean()`. |
+
+### Login, logout y sesión
+
+| Elemento | Explicación |
+|---|---|
+| `authenticate` | Comprueba usuario y contraseña; devuelve el usuario o `None`. |
+| `login` y `logout` | Inician y cierran la sesión. `logout` borra la sesión entera, incluidas las variables guardadas. |
+| `request.session['clave'] = valor` | Guarda un dato en la sesión del usuario. Vive en el servidor y la cookie solo guarda un identificador. |
+| `request.user.is_authenticated` | `True` si el usuario ha iniciado sesión. |
+| El parámetro `next` | Dirección a la que volver tras el login. |
+| `url_has_allowed_host_and_scheme` | Comprueba que `next` apunta a este mismo sitio, para que nadie redirija a una web externa. |
+| `timezone.localtime()` y `strftime` | Hora actual en la zona horaria del proyecto y su formato de texto. |
+| `hasattr(usuario, 'organizador')` | Con una relación OneToOne, comprueba si el usuario tiene ese perfil. |
+| `.groups.filter(name=...).exists()` | Comprueba si el usuario pertenece a un grupo. |
+
+### Permisos en vistas y plantillas
+
+| Elemento | Explicación |
+|---|---|
+| `@login_required` | La vista exige sesión iniciada; si no, redirige a `LOGIN_URL` con `?next=`. |
+| `@permission_required('gestion.add_festival', raise_exception=True)` | La vista exige ese permiso; si falta, devuelve el error 403 en vez de redirigir. |
+| `PermissionDenied` | Excepción que Django convierte en el error 403. |
+| `formulario.save(commit=False)` | Devuelve el objeto sin guardarlo, para rellenar `creado_por` antes. |
+| `formulario.save_m2m()` | Guarda las relaciones ManyToMany, que con `commit=False` quedan pendientes. |
+| `isinstance(objeto, Entrada)` | Comprueba de qué clase es un objeto. |
+| `creado_por_id` | Valor de la clave foránea sin hacer otra consulta. |
+| `{% if user.is_authenticated %}` | En una plantilla, comprueba si hay sesión iniciada. |
+| `{% if perms.gestion.add_festival %}` | En una plantilla, comprueba si el usuario tiene ese permiso. |
+| `{% load permisos_tags %}` | Carga los filtros propios; hay que ponerlo en cada plantilla que los use. |
+| `@register.filter` | Convierte una función en filtro de plantilla: `{% if user\|puede_modificar:festival %}`. |
+
+### Desplegables y búsquedas por usuario
+
+| Elemento | Explicación |
+|---|---|
+| `def __init__(self, *args, usuario=None, **kwargs)` | El formulario recibe un argumento extra con el usuario. |
+| `self.fields['campo'].queryset = ...` | Cambia las opciones que muestra un desplegable. |
+| `empty_label = None` | Quita la opción vacía del desplegable. |
+| `Q(a) \| Q(b)` | Condición OR en un filtro. |
+| `.values('asistente_id')` y `pk__in=` | Subconsulta: los asistentes cuyo id está en la lista que devuelve otra consulta. |
+| `.none()` | QuerySet vacío. |
+| `values_list('pk', flat=True)` | Lista de valores sueltos en vez de objetos. |
+
+### Reinicio de contraseña y fixtures
+
+| Elemento | Explicación |
+|---|---|
+| `PasswordResetView`, `PasswordResetDoneView`, `PasswordResetConfirmView`, `PasswordResetCompleteView` | Las 4 vistas de Django para reiniciar la contraseña. Con `.as_view(template_name=...)` se les indica nuestra plantilla. |
+| `uid` y `token` | Datos del enlace del correo: el usuario codificado y un código de un solo uso que caduca. |
+| `{{ protocol }}://{{ domain }}` | Variables del correo que forman el principio del enlace. |
+| `MAILERS` | Ajuste de Django 6.1 que indica el backend de correo. |
+| Backend de consola | En vez de enviar el correo, lo escribe en la terminal. |
+| `--natural-foreign` y `--natural-primary` | Al volcar datos, usan el nombre (grupo, usuario, permiso) en vez de un número. Por eso cargar el fixture dos veces no duplica nada. |
+| `dumpdata auth.group auth.user gestion` | Volcado de los grupos con sus permisos, los usuarios y los datos de la app. |

@@ -1,0 +1,26 @@
+{% load permisos_tags %}
+{# Recibe: artista #}
+<div class="tarjeta">
+    <h2>{{ artista.nombre_artistico }}</h2>
+    {% if artista.foto %}
+    <p><img class="miniatura" src="{{ artista.foto.url }}" alt="Foto de {{ artista.nombre_artistico }}"></p>
+    {% endif %}
+    <p>
+        <strong>Género:</strong> {{ artista.get_genero_display }}<br>
+        <strong>Popularidad:</strong> {{ artista.popularidad }}<br>
+        <strong>Email:</strong> {% firstof artista.email "No indicado" %}<br>
+        <strong>Formación:</strong> {% if artista.fecha_formacion %}{{ artista.fecha_formacion|date:"d/m/Y" }}{% else %}No indicada{% endif %}<br>
+        <strong>Biografía:</strong> {{ artista.biografia|default:"Sin biografía"|truncatechars:120 }}<br>
+        <strong>Dossier:</strong> {% if artista.dossier %}<a href="{{ artista.dossier.url }}" target="_blank">Ver PDF</a>{% else %}Sin dossier{% endif %}<br>
+        <strong>Festivales:</strong>
+        {% for festival in artista.festivales.all %}{{ festival.nombre }}{% if not forloop.last %}, {% endif %}{% empty %}Ninguno todavía{% endfor %}
+    </p>
+    <div class="acciones">
+        {% if perms.gestion.change_artista and user|puede_modificar:artista %}
+        <a class="boton" href="{% url 'artista_editar' artista.id %}">Editar</a>
+        {% endif %}
+        {% if perms.gestion.delete_artista and user|puede_modificar:artista %}
+        <a class="boton boton-peligro" href="{% url 'artista_eliminar' artista.id %}">Eliminar</a>
+        {% endif %}
+    </div>
+</div>

@@ -1,0 +1,14 @@
+{# Recibe: formulario (formulario de búsqueda, se envía por GET) #}
+<form method="get" class="buscador" novalidate>
+    <h2>Búsqueda avanzada</h2>
+    {% if formulario.non_field_errors %}{{ formulario.non_field_errors }}{% endif %}
+    <div class="campos">
+        {% for campo in formulario %}
+        {% include 'gestion/includes/campo_form.html' %}
+        {% endfor %}
+    </div>
+    <div class="acciones">
+        <button type="submit" class="boton">Buscar</button>
+        <a class="boton boton-secundario" href="{{ request.path }}">Limpiar</a>
+    </div>
+</form>

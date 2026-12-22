@@ -1,0 +1,23 @@
+{% extends 'gestion/base.html' %}
+
+{% block titulo %}Gestión de patrocinadores{% endblock %}
+
+{% block cabecera %}
+<h1>Gestión de patrocinadores</h1>
+{% endblock %}
+
+{% block contenido %}
+{% if perms.gestion.add_patrocinador %}
+<p><a class="boton" href="{% url 'patrocinador_crear' %}">+ Nuevo patrocinador</a></p>
+{% endif %}
+
+{% include 'gestion/includes/buscador.html' %}
+
+<p><strong>{{ patrocinadores|length }}</strong> patrocinador{{ patrocinadores|length|pluralize:"es" }} encontrado{{ patrocinadores|length|pluralize }}</p>
+
+{% for patrocinador in patrocinadores %}
+{% include 'gestion/includes/fila_patrocinador.html' %}
+{% empty %}
+<div class="tarjeta"><p>No hay ningún patrocinador que cumpla esos criterios.</p></div>
+{% endfor %}
+{% endblock %}

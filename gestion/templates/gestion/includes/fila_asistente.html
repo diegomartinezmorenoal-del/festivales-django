@@ -1,0 +1,23 @@
+{% load permisos_tags %}
+{# Recibe: asistente (con num_entradas calculado en la vista) #}
+<div class="tarjeta">
+    <h2>{{ asistente.apellidos|upper }}, {{ asistente.nombre|title }}</h2>
+    <p>
+        <strong>Email:</strong> {{ asistente.email|lower }}<br>
+        <strong>Nacimiento:</strong> {{ asistente.fecha_nacimiento|date:"d/m/Y" }} ({{ asistente.fecha_nacimiento|timesince }})<br>
+        <strong>Teléfono:</strong> {% firstof asistente.telefono "No indicado" %}<br>
+        <strong>Carnet:</strong>
+        {% if asistente.carnet %}{{ asistente.carnet.puntos }} puntos, {{ asistente.carnet.activo|yesno:"activo,inactivo" }}{% else %}Sin carnet{% endif %}<br>
+        <strong>Entradas compradas:</strong> {{ asistente.num_entradas }}<br>
+        <strong>Artistas favoritos:</strong>
+        {% for artista in asistente.artistas_favoritos.all %}{{ artista.nombre_artistico }}{% if not forloop.last %}, {% endif %}{% empty %}Ninguno{% endfor %}
+    </p>
+    <div class="acciones">
+        {% if perms.gestion.change_asistente and user|puede_modificar:asistente %}
+        <a class="boton" href="{% url 'asistente_editar' asistente.id %}">Editar</a>
+        {% endif %}
+        {% if perms.gestion.delete_asistente and user|puede_modificar:asistente %}
+        <a class="boton boton-peligro" href="{% url 'asistente_eliminar' asistente.id %}">Eliminar</a>
+        {% endif %}
+    </div>
+</div>

@@ -1,0 +1,23 @@
+{% extends 'gestion/base.html' %}
+
+{% block titulo %}Gestión de escenarios{% endblock %}
+
+{% block cabecera %}
+<h1>Gestión de escenarios</h1>
+{% endblock %}
+
+{% block contenido %}
+{% if perms.gestion.add_escenario %}
+<p><a class="boton" href="{% url 'escenario_crear' %}">+ Nuevo escenario</a></p>
+{% endif %}
+
+{% include 'gestion/includes/buscador.html' %}
+
+<p><strong>{{ escenarios|length }}</strong> escenario{{ escenarios|length|pluralize }} encontrado{{ escenarios|length|pluralize }}</p>
+
+{% for escenario in escenarios %}
+{% include 'gestion/includes/fila_escenario.html' %}
+{% empty %}
+<div class="tarjeta"><p>No hay ningún escenario que cumpla esos criterios.</p></div>
+{% endfor %}
+{% endblock %}

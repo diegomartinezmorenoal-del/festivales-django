@@ -1,0 +1,25 @@
+{% extends 'gestion/base.html' %}
+
+{% block titulo %}Eliminar{% endblock %}
+
+{% block cabecera %}
+<h1>Eliminar</h1>
+{% endblock %}
+
+{% block contenido %}
+{% if user.is_authenticated and perms.gestion %}
+<form method="post" class="formulario">
+    {% csrf_token %}
+    <h2>¿Seguro que quieres eliminar {{ tipo }} "{{ objeto }}"?</h2>
+    {% if aviso %}<p><strong>Atención:</strong> {{ aviso }}</p>{% endif %}
+    <p>Esta acción no se puede deshacer.</p>
+
+    <div class="acciones">
+        <button type="submit" class="boton boton-peligro">Sí, eliminar</button>
+        <a class="boton boton-secundario" href="{% url volver %}">Cancelar</a>
+    </div>
+</form>
+{% else %}
+<div class="tarjeta"><p>Necesitas iniciar sesión con un usuario con permisos para ver esta página. <a href="{% url 'login' %}">Iniciar sesión</a></p></div>
+{% endif %}
+{% endblock %}

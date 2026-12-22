@@ -1,0 +1,31 @@
+{% extends 'gestion/base.html' %}
+
+{% block titulo %}{{ titulo }}{% endblock %}
+
+{% block cabecera %}
+<h1>{{ titulo }}</h1>
+{% endblock %}
+
+{% block contenido %}
+{% if user.is_authenticated and perms.gestion %}
+{# novalidate: desactiva la validación del navegador para ver la de Django #}
+<form method="post" enctype="multipart/form-data" class="formulario" novalidate>
+    {% csrf_token %}
+
+    {% if formulario.non_field_errors %}
+    {{ formulario.non_field_errors }}
+    {% endif %}
+
+    {% for campo in formulario %}
+    {% include 'gestion/includes/campo_form.html' %}
+    {% endfor %}
+
+    <div class="acciones">
+        <button type="submit" class="boton">Guardar</button>
+        <a class="boton boton-secundario" href="{% url volver %}">Cancelar</a>
+    </div>
+</form>
+{% else %}
+<div class="tarjeta"><p>Necesitas iniciar sesión con un usuario con permisos para ver esta página. <a href="{% url 'login' %}">Iniciar sesión</a></p></div>
+{% endif %}
+{% endblock %}

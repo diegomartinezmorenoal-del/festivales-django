@@ -1,0 +1,23 @@
+{% extends 'gestion/base.html' %}
+
+{% block titulo %}Gestión de asistentes{% endblock %}
+
+{% block cabecera %}
+<h1>Gestión de asistentes</h1>
+{% endblock %}
+
+{% block contenido %}
+{% if perms.gestion.add_asistente %}
+<p><a class="boton" href="{% url 'asistente_crear' %}">+ Nuevo asistente</a></p>
+{% endif %}
+
+{% include 'gestion/includes/buscador.html' %}
+
+<p><strong>{{ asistentes|length }}</strong> asistente{{ asistentes|length|pluralize }} encontrado{{ asistentes|length|pluralize }}</p>
+
+{% for asistente in asistentes %}
+{% include 'gestion/includes/fila_asistente.html' %}
+{% empty %}
+<div class="tarjeta"><p>No hay ningún asistente que cumpla esos criterios.</p></div>
+{% endfor %}
+{% endblock %}

@@ -1,0 +1,23 @@
+{% extends 'gestion/base.html' %}
+
+{% block titulo %}Gestión de entradas{% endblock %}
+
+{% block cabecera %}
+<h1>Gestión de entradas</h1>
+{% endblock %}
+
+{% block contenido %}
+{% if perms.gestion.add_entrada %}
+<p><a class="boton" href="{% url 'entrada_crear' %}">+ Nueva entrada</a></p>
+{% endif %}
+
+{% include 'gestion/includes/buscador.html' %}
+
+<p><strong>{{ entradas|length }}</strong> entrada{{ entradas|length|pluralize }} encontrada{{ entradas|length|pluralize }}</p>
+
+{% for entrada in entradas %}
+{% include 'gestion/includes/fila_entrada.html' %}
+{% empty %}
+<div class="tarjeta"><p>No hay ninguna entrada que cumpla esos criterios.</p></div>
+{% endfor %}
+{% endblock %}

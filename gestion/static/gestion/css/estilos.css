@@ -129,3 +129,150 @@ th, td {
 }
 
 .boton-subir:hover { background: #6a42b5; }
+
+/* ===== Mensajes (messages de Django) ===== */
+.mensajes {
+    max-width: 900px;
+    margin: 15px auto 0;
+    padding: 0 20px;
+}
+
+.mensaje {
+    padding: 10px 14px;
+    border-radius: 6px;
+    margin: 0 0 10px;
+    font-weight: bold;
+}
+
+.mensaje.success { background: #dff5e1; color: #1e6b2c; border: 1px solid #a8dbb0; }
+.mensaje.error   { background: #fde2e2; color: #8f1d1d; border: 1px solid #f0a8a8; }
+.mensaje.info    { background: #e3eefc; color: #1d4f8f; border: 1px solid #a8c6f0; }
+
+/* ===== Formularios ===== */
+.formulario {
+    background: white;
+    border-radius: 8px;
+    padding: 20px;
+    margin-bottom: 15px;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.15);
+}
+
+.campo { margin-bottom: 16px; }
+
+.campo label {
+    display: block;
+    font-weight: bold;
+    margin-bottom: 4px;
+}
+
+.campo input[type="text"],
+.campo input[type="email"],
+.campo input[type="url"],
+.campo input[type="number"],
+.campo input[type="date"],
+.campo select,
+.campo textarea {
+    width: 100%;
+    padding: 8px;
+    border: 1px solid #bbb;
+    border-radius: 4px;
+    box-sizing: border-box;
+    font-family: inherit;
+}
+
+/* Campo con error de validación */
+.campo.con-error input,
+.campo.con-error select,
+.campo.con-error textarea {
+    border-color: #c0392b;
+    background: #fff6f6;
+}
+
+.errorlist {
+    list-style: none;
+    margin: 4px 0 0;
+    padding: 0;
+    color: #c0392b;
+    font-size: 0.9em;
+    font-weight: bold;
+}
+
+.campo ul:not(.errorlist) {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.ayuda {
+    color: #666;
+    font-size: 0.85em;
+    margin: 3px 0 0;
+}
+
+/* ===== Botones ===== */
+.boton {
+    display: inline-block;
+    background: #4b2e83;
+    color: white;
+    padding: 9px 16px;
+    border: none;
+    border-radius: 6px;
+    text-decoration: none;
+    font-weight: bold;
+    font-size: 1em;
+    cursor: pointer;
+}
+
+.boton:hover { background: #6a42b5; }
+.boton-secundario { background: #777; }
+.boton-secundario:hover { background: #999; }
+.boton-peligro { background: #b3261e; }
+.boton-peligro:hover { background: #d13a31; }
+
+.acciones {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-top: 10px;
+}
+
+/* ===== Buscador de las listas ===== */
+.buscador {
+    background: white;
+    border-radius: 8px;
+    padding: 15px;
+    margin-bottom: 15px;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.15);
+}
+
+.buscador .campos {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 12px;
+}
+
+/* ===== Imágenes ===== */
+.miniatura {
+    max-width: 110px;
+    max-height: 80px;
+    border-radius: 4px;
+    object-fit: cover;
+}
+
+.imagen-grande {
+    max-width: 100%;
+    max-height: 320px;
+    border-radius: 6px;
+}
+
+/* ===== Datos del usuario en la cabecera ===== */
+.cabecera-usuario {
+    margin-left: auto;
+    color: white;
+    font-size: 0.9em;
+    text-align: right;
+}
+
+.barra-usuario span { display: block; }
+.barra-usuario form { margin: 6px 0 0; }
+.barra-usuario .boton { padding: 5px 10px; font-size: 0.9em; }
