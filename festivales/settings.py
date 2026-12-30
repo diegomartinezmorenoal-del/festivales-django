@@ -130,3 +130,12 @@ MAILERS = {
 LOGIN_URL = 'login'
 LOGIN_REDIRECT_URL = 'index'
 LOGOUT_REDIRECT_URL = 'index'
+
+# ===== API REST =====
+INSTALLED_APPS += ['rest_framework', 'oauth2_provider', 'api']
+# Por defecto la API usa OAuth 2
+REST_FRAMEWORK = {
+    'DEFAULT_AUTHENTICATION_CLASSES': ['oauth2_provider.contrib.rest_framework.OAuth2Authentication'],
+    'DEFAULT_PERMISSION_CLASSES': ['rest_framework.permissions.IsAuthenticated'],
+}
+OAUTH2_PROVIDER = {'SCOPES': {'read': 'Lectura'}}

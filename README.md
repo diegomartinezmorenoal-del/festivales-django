@@ -1121,3 +1121,29 @@ El enlace solo sirve una vez. Si el email no existe, la respuesta es la misma pe
 | Backend de consola | En vez de enviar el correo, lo escribe en la terminal. |
 | `--natural-foreign` y `--natural-primary` | Al volcar datos, usan el nombre (grupo, usuario, permiso) en vez de un número. Por eso cargar el fixture dos veces no duplica nada. |
 | `dumpdata auth.group auth.user gestion` | Volcado de los grupos con sus permisos, los usuarios y los datos de la app. |
+
+
+---
+
+## 20. API REST
+
+| URL | Autenticación | Filtro |
+|---|---|---|
+| `/api/festivales/` | OAuth 2 | |
+| `/api/festivales/mejorado/` | OAuth 2 | `?nombre=` |
+| `/api/artistas/` | OAuth 2 | `?popularidad=` (mínima) |
+| `/api/patrocinadores/` | OAuth 2 | `?aportacion=` (mínima) |
+| `/api/entradas/` | JWT | `?tipo=general\|vip\|abono` |
+
+Cliente: PON_AQUI_EL_ENLACE_DEL_CLIENTE
+
+### Usuarios (despliegue)
+
+| Tipo | Usuario | Contraseña |
+|---|---|---|
+| Administrador | `admin` | `PON_CONTRASEÑA` |
+| Organizador | `organizador1` | `PON_CONTRASEÑA` |
+| Asistente | `asistente1` | `PON_CONTRASEÑA` |
+
+### Despliegue en PythonAnywhere
+Crear la web app (Manual configuration, Python 3.13), ejecutar `bash desplegar.sh` y configurar en la pestaña Web el virtualenv y `/static/` como indica el script.
